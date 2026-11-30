@@ -2981,7 +2981,7 @@ let UNLOCKED = false, PENDING = null;
 const BANKS = [ // độ dài số tài khoản thường gặp – chỉ là giá trị gợi ý, cần chỉnh theo quy định của ngân hàng
   ["vcb","Vietcombank",10],["vietin","VietinBank",12],["bidv","BIDV",12],["agri","Agribank",13],["tcb","Techcombank",10],["mb","MB Bank",10],
   ["acb","ACB",8],["vpb","VPBank",9],["tpb","TPBank",11],["stb","Sacombank",12],["vib","VIB",12],["shb","SHB",10],["hdb","HDBank",12],
-  ["ocb","OCB",10],["msb","MSB",12],["seab","SeABank",12],["lpb","LPBank",12],["eib","Eximbank",12],["shinhan","Shinhan Bank",12],["khac","Ngân hàng khác",10]
+  ["ocb","OCB",10],["msb","MSB",12],["seab","SeABank",12],["lpb","LPBank",12],["eib","Eximbank",12],["shinhan","Shinhan Bank",12,"mix"],["khac","Ngân hàng khác",10]
 ];
 const ACC_PKG = {
   thutai:{name:"Gói Thủ Tài", desc:"Giữ tiền, thủ tài tốt, kiểm soát chi tiêu hiệu quả.", seq:[["TY","DN"],["TY","PV"]], tail:["DN","TY"], avoid:[["TY","LS"],["TY","HH"],["TY","TM"],["TY","NQ"]]},
@@ -3125,7 +3125,10 @@ function tkChon(view){
   const PW_USE = ["Chỉ dùng chữ số, không chen ký tự đặc biệt.","Một mật khẩu chỉ đặt tối đa trên 2 thiết bị/ứng dụng – nhiều hơn sẽ quá cường, phản tác dụng.","Nhập thường xuyên để kích hoạt; không chia sẻ cho người khác.","Mật khẩu chỉ gồm chữ số kém an toàn hơn – không dùng ngày sinh, số điện thoại; bật thêm sinh trắc học/OTP của ngân hàng."];
   if (mode==="all" || mode==="mkbank"){
     const cfg = {needs:pf.needs, kua:pf.kua, pkg:MC_PKG.ngankim};
-    h += sect(N()+"Mật khẩu ứng dụng / thẻ ngân hàng – "+MC_PKG.ngankim.name, pw3Block(cfg, kh, val("tkHint")) + `<p class="sub">Cách dùng</p>${ul(val("tkHint") ? PW_USE.slice(1) : PW_USE)}`);
+    const bk = BANKS.find(b=>b[0]===val("tkBank")) || BANKS[0], mixReq = bk[3]==="mix";
+    const pwWord = val("tkHint") || (mixReq ? (unaccent(pf.name||"").trim().split(/\s+/).pop() || "Tai") : "");
+    const note = mixReq ? `<p class="warn"><b>${bk[1]}</b>: mật khẩu đăng nhập ứng dụng bắt buộc có chữ, số và ký tự đặc biệt – dùng dòng <b>"Chữ + số + ký tự đặc biệt"</b>${val("tkHint")?"":` (app tạm lấy tên "${esc(pwWord.charAt(0).toUpperCase()+pwWord.slice(1))}" của khách; nhập ô Tên gợi ý để đổi)`}. Các mật khẩu chỉ gồm số dùng cho mã PIN thẻ / mã xác thực giao dịch nếu ngân hàng yêu cầu số.</p>` : "";
+    h += sect(N()+"Mật khẩu ứng dụng / thẻ ngân hàng"+(mixReq?` (${bk[1]})`:"")+" – "+MC_PKG.ngankim.name, note + pw3Block(cfg, kh, pwWord) + `<p class="sub">Cách dùng</p>${ul(pwWord ? PW_USE.slice(1) : PW_USE)}`);
   }
   if (mode==="all" || mode==="mkphone"){
     const cfg = {needs:pf.needs, kua:pf.kua, pkg:MC_PKG.ungthien};
