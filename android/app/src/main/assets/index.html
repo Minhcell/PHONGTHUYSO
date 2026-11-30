@@ -199,6 +199,7 @@ button.kh{background:#1f6f5c}
     <div class="sect" id="cNotes"></div>
     <div class="sect" id="cDetail"></div>
     <div class="sect" id="cCC"></div>
+    <div class="sect" id="cDeep"></div>
     <p class="small" id="aFoot"></p>
   </div>
   <div id="articleKH" style="display:none"></div>
@@ -789,6 +790,7 @@ function render(s, gender, startYear, opt){
     ids.forEach(id=>document.getElementById(id).innerHTML="");
     document.getElementById("aHead").innerHTML="";
     document.getElementById("cCC").innerHTML="";
+    if (document.getElementById("cDeep")) document.getElementById("cDeep").innerHTML="";
     document.getElementById("articleKH").innerHTML = `<h2>Không đủ chữ số để phân tích</h2>`;
     CURRENT = null; setView(opt.view||"detail");
     return;
@@ -1039,6 +1041,7 @@ function render(s, gender, startYear, opt){
     <div class="meta">Phương pháp Phong Thủy Số · Giới tính chủ số: ${gtxt}${startYear?` · Năm bắt đầu dùng: ${startYear}`:""} · Ngày lập: ${dstr}</div>`;
   document.getElementById("aFoot").innerHTML = `Nội dung tóm lược từ tài liệu Phong Thủy Số. Cách tính mỗi cặp ứng với một năm do người dùng thiết lập. Thuật xem số dân gian, chỉ nên dùng để tham khảo.`;
   document.getElementById("articleKH").innerHTML = buildKH({s,P,n,R,cnt,strength,order,combos,specials,last,tail3,lab,gender,startYear,opt,JOB,pretty,dstr,ccKH: TTX?TTX.kh:"", ttb: TTB});
+  if (typeof deepPhoneApply==="function") deepPhoneApply(s, R, opt, gender, TTX, JOB);
   CURRENT = {pretty, file: "PhanTich_"+full, fileKH: "BaoCao_"+full};
   setView(opt.view||"detail");
   document.getElementById("copyMsg").textContent = "";
@@ -1890,6 +1893,7 @@ function renderXe(view){
     const M = xeInsert(xp, goals);
     h += mcInsertSection(cc?6:5, MC_PKG[xp], M, P, XE_USE);
   }
+  if (typeof deepGenericHTML==="function") h += deepGenericHTML(s, P, {});
   h += sect("Lưu ý an toàn", `<p>Sách nhắc: định kỳ bảo dưỡng xe, không lái khi mệt mỏi, buồn ngủ, say rượu; không vừa lái vừa dùng điện thoại; không vượt làn.</p>`) + foot;
   showRes("xe", h);
 }
@@ -1935,6 +1939,7 @@ function renderNha(view){
     const M = nhaInsert(np, goals);
     h += mcInsertSection(cc?6:5, MC_PKG[np], M, P, NHA_USE);
   }
+  if (typeof deepGenericHTML==="function") h += deepGenericHTML(s, P, {});
   showRes("nha", h + foot);
 }
 
@@ -1985,6 +1990,7 @@ function renderTk(view){
       "Nhập thường xuyên để kích hoạt; không chia sẻ, không tiết lộ đó là mật cách.",
       "Đổi mật cách khi hết thời hạn để tránh thoái trào. Mật khẩu chỉ gồm chữ số kém an toàn hơn – cần cẩn thận bảo mật."], pk);
   }
+  if (typeof deepGenericHTML==="function") h += deepGenericHTML(s, P, {money:true});
   h += `<p class="small">Sách nhấn mạnh: số tốt không bảo đảm tiền tăng mãi – còn tùy ngành nghề, năng lực, đạo đức và luật nhân quả; nên trích một phần tài lộc làm việc thiện để duy trì.</p>`;
   showRes("tk", h + foot);
 }
@@ -2070,6 +2076,7 @@ function scoreNum(full, pf){
   if (R.zeroCount>1) sc -= 3*(R.zeroCount-1);
   SPECIAL.forEach(x=>{ if (x.bad){ const h=[...new Set(x.list.filter(t=>x.tail?s.endsWith(t):s.includes(t)))]; if (h.length>=x.need) sc -= 6; } });
   if (isBad(last)) sc -= 6;
+  if (typeof deepPenalty==="function"){ const dp = deepPenalty(s, R); sc -= dp.p; if (!dp.D.gay.length && !R.zeroCount && !dp.D.tail) why.push("Không phạm Huyền cơ: không có số 0, không gãy kết cấu, đuôi không phá tài."); }
   return {sc, R, why:[...new Set(why)]};
 }
 function prefixesChosen(){
@@ -2775,7 +2782,8 @@ function khXe(){
   const xp = val("xePkg");
   if (xp){ const goals = [...new Set([...K.filter(isBad), ...ccGoals(val("xeCC"))])]; const M = xeInsert(xp, goals); if (M) h += sect(N()+"Cách hóa giải", mcInsertKH(M, XE_USE)); }
   h += sect(N()+"Lời khuyên", ul(["Bảo dưỡng xe định kỳ; không lái khi mệt mỏi, buồn ngủ hay đã uống rượu bia.","Không vừa lái xe vừa dùng điện thoại; không vượt ẩu."]));
-  showRes("xe", h + KH_NOTE);
+  if (typeof deepGenericKH==="function") h = deepGenericKH(h + KH_NOTE, s, P, {}); else h += KH_NOTE;
+  showRes("xe", h);
 }
 function khNha(){
   const N = nhaSegs(), s = N.segs.join("");
@@ -2798,7 +2806,8 @@ function khNha(){
   if (cc){ const nd = needsOf(cc.P).filter(x=>x.key!=="PV"); const ok = nd.filter(x=>hoaGiai(x.key,K)).length; h += sect(Nn()+"Mức độ hợp với gia chủ", `<p>${!nd.length?"Bản mệnh gia chủ khá thuận với ngôi nhà.":ok===nd.length?"Số nhà bù đắp tốt những điểm chưa thuận của gia chủ.":ok?"Số nhà bù đắp được một phần những điểm chưa thuận của gia chủ.":"Số nhà chưa bù đắp được những điểm chưa thuận của gia chủ."}</p>`); }
   const np = val("nhaPkg");
   if (np){ const goals = [...new Set([...K.filter(isBad), ...ccGoals(val("nhaCC"))])]; const M = nhaInsert(np, goals); if (M) h += sect(Nn()+"Cách hóa giải", mcInsertKH(M, NHA_USE)); }
-  showRes("nha", h + KH_NOTE);
+  if (typeof deepGenericKH==="function") h = deepGenericKH(h + KH_NOTE, s, P, {}); else h += KH_NOTE;
+  showRes("nha", h);
 }
 function khTk(){
   const type = val("tkType"), s = String(val("tkNum")).replace(/\D/g,"");
@@ -2825,7 +2834,8 @@ function khTk(){
     h += sect(N()+"Mật khẩu may mắn gợi ý", `<p>${pk.desc}${pk.life?" Thời hạn dùng: "+pk.life+".":""}</p><p style="font-size:22px;font-weight:700;letter-spacing:3px">${esc(res.full)}</p>${ul(["Chỉ dùng cho tối đa 2 thiết bị/ứng dụng; nhập thường xuyên để kích hoạt.","Không chia sẻ cho người khác. Mật khẩu chỉ gồm chữ số kém an toàn hơn – cần cẩn thận bảo mật."])}`);
   }
   h += sect(N()+"Lời khuyên", ul(["Nên trích một phần tài lộc làm việc thiện để duy trì may mắn.", ...[...new Set(K.filter(isBad).map(x=>ADV[x]).filter(Boolean))]]));
-  showRes("tk", h + KH_NOTE);
+  if (typeof deepGenericKH==="function") h = deepGenericKH(h + KH_NOTE, s, P, {money:true}); else h += KH_NOTE;
+  showRes("tk", h);
 }
 function khHp(){
   const y1 = +val("hpY1"), y2 = +val("hpY2");
@@ -2870,12 +2880,18 @@ function phoneCriteria(full, pf){
   if (pf.kua){ const ds = s.split("").filter(c=>!/[05]/.test(c)), r = ds.length ? ds.filter(c=>GROUP_DIGITS[pf.kua.nhom].includes(c)).length/ds.length : 0;
     add("kua", r>=0.6, `${Math.round(r*100)}% chữ số thuộc ${pf.kua.nhom} tứ mệnh (cung ${pf.kua.cung})`); }
   add("end0", R.lastDigit!=="0", R.lastDigit==="0" ? "Đuôi số 0 – sách: dễ hao hụt" : "Không kết thúc bằng số 0");
+  if (typeof deepAnalyze==="function"){
+    const D = deepAnalyze(s, P, {phone:true, money:true, R});
+    add("zero", !R.zeroCount, R.zeroCount ? `Có ${R.zeroCount} số 0 trong dãy – Huyền cơ: nên bỏ` : "Không có số 0 trong dãy");
+    add("gay", !D.gay.length, D.gay.length ? "Hung tinh liền nhau: "+D.gay.map(x=>x.raw).join(", ") : "Không có hung tinh liền nhau");
+    add("quy", !D.runs.some(r=>r.length>=4), D.runs.some(r=>r.length>=4) ? "Có tứ quý trở lên: "+D.runs.join(", ") : "Không dùng tứ quý");
+  }
   return out;
 }
 function refCompareHTML(refRaw, bestFull, pf, kh){
   const A = phoneCriteria(refRaw, pf), B = phoneCriteria(bestFull, pf);
   const fmt = n => { const f = "0"+n; return f.slice(0,4)+" "+f.slice(4,7)+" "+f.slice(7); };
-  const LBL = {verdict:"Kết luận theo sách", tail:"Cặp cuối (kết quả)", hung:"Hung tinh trong số", kua:"Hợp nhóm tứ mệnh", end0:"Đuôi số"};
+  const LBL = {verdict:"Kết luận theo sách", tail:"Cặp cuối (kết quả)", hung:"Hung tinh trong số", kua:"Hợp nhóm tứ mệnh", end0:"Đuôi số", zero:"Số 0 (Huyền cơ)", gay:"Kết cấu (hung liền nhau)", quy:"Tứ quý – Phục Vị kéo dài"};
   const label = k => LBL[k] || (k.startsWith("need_") ? "Hóa giải bản mệnh" : "Mục đích: " + PURP[k.slice(2)].name.toLowerCase());
   const cell = r => r ? `<span class="${r.ok?"ok":"warn"}">${r.ok?"✓":"✗"}</span> ${kh ? (r.ok?"Đạt":"Chưa đạt") : r.txt}` : "–";
   const keys = [...new Set([...Object.keys(A.rows), ...Object.keys(B.rows)])];
@@ -3522,6 +3538,292 @@ document.getElementById("frmMk").addEventListener("submit", e=>{ e.preventDefaul
   bindName("mkName"); bindDate("mkBirth");
 })();
 </script>
+<script>
+/* ================= PHẦN 10: LUẬN CHUYÊN SÂU – BỔ SUNG TÀI LIỆU BÀI GIẢNG =================
+   Huyền cơ SĐT (số 0, đuôi phá tài), số 5 hiển lộ, hung tinh liền nhau = gãy kết cấu,
+   Phục Vị kéo dài / tứ quý, Ngũ Quỷ – Tuyệt Mệnh chuyên sâu, 7 quy tắc đổi số, sai lầm khi đổi số, Tam tài. */
+const DZ = {
+  TY:"Thiên Y có 0: đang có tiền thành mất tiền, lớn mất lớn, ít mất ít.",
+  SK:"Sinh Khí có 0: quý nhân hóa tiểu nhân, chiêu nạp người xấu về bên mình.",
+  DN:"Diên Niên có 0: làm việc nỗ lực mãi không thành, công việc cứ bị cản trở.",
+  HH:"Họa Hại có 0: ẩn bệnh, không bộc phát, nếu bộc phát sẽ rất nhanh; họa thị phi, kiện cáo, cãi vã, có thể kiện cáo kéo dài.",
+  NQ:"Ngũ Quỷ có 0: hay có tiêu cực, áp lực, thăng trầm biến động, sập hố, mất tiền… tai ương tai nạn bất ngờ.",
+  TM:"Tuyệt Mệnh có 0: đầu tư thất bại, bệnh dễ phát nặng, dễ có tai nạn xe cộ, con khó nuôi hoặc khó có con.",
+  LS:"Lục Sát có 0: u buồn tình cảm (ly thân, ly hôn), mất tiền cho nữ nhân kể cả cho vay, đầu tư nữ nhân.",
+  PV:"Phục Vị có 0: năng lượng duy trì bị ẩn, khó thấy kết quả."
+};
+const DZ_KH = {
+  TY:"tiền bạc dễ thất thoát – có tiền rồi lại mất",
+  SK:"quý nhân dễ hóa tiểu nhân, dễ gặp người không tốt",
+  DN:"công việc nỗ lực nhiều mà khó thành, hay bị cản trở",
+  HH:"dễ có bệnh ẩn, thị phi, kiện cáo kéo dài",
+  NQ:"dễ gặp áp lực, biến động, mất tiền, sự cố bất ngờ",
+  TM:"đầu tư dễ thất bại, cần chú ý sức khỏe và an toàn đi lại",
+  LS:"tình cảm dễ u buồn, dễ mất tiền vì cho vay, đầu tư",
+  PV:"mọi việc dễ trì trệ, khó thấy kết quả"
+};
+const DZ_GEN = "Số 0 là số âm, ẩn tính, ẩn tàng – tồn tại nhưng không nhìn thấy. Số 0 ở vị trí nào mất vị trí đó: với công việc tạo biến động, không như mong muốn; với tiền tài thì đầu tư thất thoát, nhà đất âm lỗ, cho vay khó đòi; với tình cảm dễ đổ vỡ, bị lừa dối; với sức khỏe dễ ẩn bệnh, họa liên quan máu huyết, mổ xẻ.";
+const DTAIL = {
+  HH:"Đuôi Họa Hại (17-71-98-89-64-46-23-32): phá tài, tiêu tiền cho sĩ diện, khắc khẩu.",
+  LS:"Đuôi Lục Sát (16-61-74-47-29-92-38-83): phá tài, hôn nhân xấu, nhiều u buồn.",
+  NQ:"Đuôi Ngũ Quỷ (79-97-18-81-36-63-24-42): cuộc đời liên tục gặp sóng gió, mất mát, tai ương.",
+  TM:"Đuôi Tuyệt Mệnh (12-21-69-96-84-48-73-37): dễ phá sản, mắc nợ, tai nạn, bệnh nặng."
+};
+const DTAIL_KH = {
+  HH:"đuôi số dễ làm hao tiền vì sĩ diện, hay bất hòa lời nói",
+  LS:"đuôi số dễ hao tiền, tình cảm hôn nhân nhiều u buồn",
+  NQ:"đuôi số khiến cuộc sống hay gặp sóng gió, mất mát",
+  TM:"đuôi số dễ dẫn tới nợ nần, rủi ro lớn về tiền bạc và sức khỏe"
+};
+const DNQ = {
+  tc:["Thông minh nhất trong các loại năng lượng, tài hoa hơn người, nhiều tài năng trời phú.",
+      "Hay làm công việc sáng tạo, dùng đầu óc: họa sĩ, IT, content, nghệ thuật, chiến lược, tư duy.",
+      "Học nhanh hơn người, thông tuệ; tham vọng lớn, tầm nhìn xa, nghĩ ra cơ hội kiếm tiền người khác không thấy.",
+      "Giác quan thứ sáu mạnh, nhạy bén, linh hoạt; hợp kinh doanh buôn bán và tâm linh.",
+      "Cuộc đời như đồ thị hình sin – lên xuống thất thường: tài hoa nhất nhưng cũng không ổn định nhất."],
+  hung:["Cả thèm chóng chán: ban đầu hào hứng, về sau chán nhanh.",
+      "Cực kỳ đa nghi, khó tin ai, không dễ cúi đầu, không thích làm lính cho người khác.",
+      "Luôn nghĩ ra cách kiếm tiền không bình thường (lương ít, thu ngoài nhiều).",
+      "Hay gặp thất bại trong cuộc sống, luôn bất an, lo lắng."],
+  sn:"Tài vận: buôn bán, tâm linh – tôn giáo là hợp. Sự nghiệp thường xuyên biến động, không chịu an phận, nên đi nhiều và làm buôn bán.",
+  tinh:"Tình cảm hóa hung: hay biến động, hôn nhân xấu, dễ gãy gánh; đa nghi, không tâm sự với ai, hay giấu kín, cô độc; chỉ cần chút không an toàn là có thể rời đi ngay hoặc làm lớn chuyện.",
+  sk:"Sức khỏe: dễ có bệnh tim, tuần hoàn máu, tai ương ngoài ý muốn; bệnh dễ bộc phát, khi phát thì nặng.",
+  qn:"Quý nhân: vì bản tính hay nghi ngờ, không tin người nên rất thiếu quý nhân.",
+  ts:"Quản lý tài sản: khá mờ ám, việc liên quan đến tiền dễ thiếu minh bạch; đắc vận kiếm tiền rất nhanh nhưng tiền đi cũng nhanh.",
+  luu:"Lưu ý: với người mang Ngũ Quỷ phải tán đồng, lắng nghe, tôn trọng; thiếu kiên nhẫn hoặc cản trở ý nghĩ của họ thì họ sẽ lập tức làm ngược lại. Từ trường này đôi lúc có chính nghĩa, đồng thời cũng có mặt tối."
+};
+const DTM_CAT = "Tuyệt Mệnh được hóa cát (đứng đúng vị trí cát): người làm công việc liên quan đầu tư (bất động sản, chứng khoán, tài chính, cho vay, kinh doanh riêng…) nhất định phải có năng lượng này; đặt đúng vị trí thì đây là năng lượng kích tiền mạnh thứ 2, chỉ sau Ngũ Quỷ.";
+const DPV = {
+  cat:"Phục Vị đứng sau cát tinh – hóa cát: tăng trưởng mạnh mẽ.",
+  hung:"Phục Vị đứng sau hung tinh – hóa hung: kéo dài dai dẳng trong cuộc đời.",
+  nhieu:"Phục Vị quá nhiều dễ trì trệ, bỏ lỡ nhiều cơ hội trong cuộc đời; \"gió chiều nào theo chiều đấy\".",
+  quy:"Không nên dùng tứ quý, ngũ quý, lục quý: \"giàu xong mới tìm tam hoa, tứ quý\" – dùng vài năm tài sản, cơ hội mất đi nhiều, kiếm tiền khó khăn."
+};
+const DRULES = [
+  ["Liên kết chặt chẽ","Không có cặp số nào xấu hay đẹp riêng lẻ – phải là kết cấu cả dãy tụ lại, liên kết như viên kim cương; gãy 1 mắt xích thì kim cương thành than đá."],
+  ["Kích phát đúng nơi đúng chỗ","Kích nhầm vào điều xấu rất nguy hiểm; kích thừa dễ tăng bệnh tật vì năng lượng chủ sim không gánh nổi."],
+  ["Cân bằng âm dương","Số có cát có hung."],
+  ["Theo nghề nghiệp, nhu cầu riêng","Chọn số theo nghề nghiệp và nhu cầu riêng của người dùng."],
+  ["Chế ước điều xấu trong căn cước","Số phải hóa giải được hung tinh trong căn cước công dân."],
+  ["Tìm dụng thần (Kim Mộc Thủy Hỏa Thổ)","Xem người dùng thiếu gì, sinh tháng nào, khuyết mệnh gì để bổ trợ vào sim."],
+  ["Chỉ số thông thiên – cải vận","Công thức lõi quan trọng nhất; sim không có công thức lõi là sim không có gốc – nghịch thiên."]
+];
+const DMISTAKE = [
+  "Né số xấu, né hung tinh, tự chọn toàn số cát tinh → như uống thuốc bổ quá nhiều, sinh bệnh.",
+  "Kích nhầm chỗ, chưa hiểu năng lượng tiên thiên, kích nhầm cái hung lên → hỏng việc.",
+  "Thấy sim người khác đẹp, mua lệch đi 1 số → kim cương trở thành than đá."
+];
+const DTAMTAI = [
+  ["Đúng người","Biết mình – hiểu mệnh","Nhân"],
+  ["Đúng số","Chọn đúng khí – đúng trường; số hòa hợp với mệnh và khí","Địa (số là cảnh, là khí sống cùng)"],
+  ["Đúng vận","Dùng đúng thời – đúng chu kỳ; đi đúng lúc, làm đúng thời","Thiên"]
+];
+const DSIGNS = ["Mất mát nhiều","Hay xui rủi, tai ương, tai họa, khổ đau","Hôn nhân xấu","Bệnh tật","Cố gắng mãi không thành"];
+
+/* Phân tích lõi – dùng cho mọi tab có dãy số (o.phone: áp dụng Huyền cơ SĐT; o.money: xét đuôi phá tài) */
+function deepAnalyze(s, P, o){
+  o = o || {};
+  const K = P.map(p=>p.key), n = P.length, R = o.R || null;
+  const g = K.filter(isGood).length, b = K.filter(isBad).length;
+  const D = {gay:[], z:[], f5g:[], f5b:[], pvCat:[], pvHung:[], runs:[], tail:null, tailKey:null, tail5:false, allCat:false, nq:null, tm:null, reasons:[]};
+  // 1) Hung tinh liên tiếp = gãy kết cấu
+  for (let i=0;i<n-1;i++) if (isBad(K[i]) && isBad(K[i+1])) D.gay.push({i, raw:P[i].raw + P[i+1].raw.slice(1), a:K[i], b:K[i+1]});
+  // 2) Số 5
+  P.forEach(p=>{ if (p.fives){ if (isGood(p.key)) D.f5g.push(p); else if (isBad(p.key)) D.f5b.push(p); } });
+  // 3) Số 0 (chỉ SĐT – trừ số 0 đầu nhà mạng)
+  if (o.phone){
+    P.forEach((p,i)=>{
+      const role = p.fromEnd!==undefined && p.fromEnd<=2 ? "đuôi (kết quả)" : i===0 ? "đầu (nền tảng)" : "giữa (quá trình)";
+      if (p.zeros) D.z.push({p, pos:"giữa", role});
+      if (p.edge0) D.z.push({p, pos: i===n-1 && i!==0 ? "sau" : (i===0 && R && R.lead && R.lead.endsWith("0")) ? "trước" : "sau", role});
+    });
+  }
+  // 4) Phục Vị
+  for (let i=1;i<n;i++) if (K[i]==="PV"){ let j=i-1; while(j>=0 && K[j]==="PV") j--; if (j>=0){ if (isGood(K[j])) D.pvCat.push(P[i]); else if (isBad(K[j])) D.pvHung.push(P[i]); } }
+  D.runs = (s.match(/([1-9])\1{2,}/g)||[]);
+  D.pvMany = K.filter(k=>k==="PV").length >= 3;
+  // 5) Đuôi
+  let t = n-1; while (t>0 && K[t]==="PV") t--;
+  D.tailKey = K[t];
+  if (isBad(K[t])){ D.tail = K[t]; D.tail5 = !!P[t].fives || /5$/.test(s); }
+  D.allCat = b===0 && n>=3;
+  // 6) Ngũ Quỷ / Tuyệt Mệnh: hóa cát khi được chế ngự đúng thứ tự
+  const idx = k => K.map((x,i)=>x===k?i:-1).filter(i=>i>=0);
+  const nqI = idx("NQ"), tmI = idx("TM");
+  if (nqI.length) D.nq = {n:nqI.length, cat: nqI.every(i=>hungResolved(K,i)>0)};
+  if (tmI.length) D.tm = {n:tmI.length, cat: tmI.every(i=>hungResolved(K,i)>0)};
+  // Kết luận Huyền cơ
+  if (o.phone && R && R.zeroCount) D.reasons.push(`có ${R.zeroCount} số 0 trong dãy (ngoài số 0 đầu nhà mạng)`);
+  if (D.gay.length) D.reasons.push(`hung tinh liên tiếp – gãy kết cấu (${D.gay.map(x=>x.raw).join(", ")})`);
+  if (o.money && D.tail) D.reasons.push(`đuôi ${nameOf(D.tail)} – đuôi phá tài`);
+  if (D.runs.some(r=>r.length>=4)) D.reasons.push(`có ${D.runs.filter(r=>r.length>=4).map(r=>r.length===4?"tứ quý":r.length===5?"ngũ quý":"lục quý").join(", ")}`);
+  D.g = g; D.b = b; D.K = K;
+  return D;
+}
+
+/* Chi tiết (báo cáo chính) */
+function deepDetailHTML(D, P, o){
+  o = o || {};
+  const parts = [];
+  const li = (c,t)=>`<li class="${c}">${t}</li>`;
+  // Kết luận
+  if (o.phone){
+    parts.push(D.reasons.length
+      ? `<div class="verdict"><div class="vtext"><h3 class="warn" style="margin:0;font-size:19px">Phạm Huyền cơ – tài liệu khuyên nên bỏ / đổi số</h3><div>Lý do: ${D.reasons.join("; ")}.</div><div class="small">Tài liệu: "Nếu chưa xảy ra, không phải là không xảy ra" – do dùng chưa đủ lâu, mối nguy ẩn tàng có thể bộc phát sau 10–20–30 năm.</div></div></div>`
+      : `<div class="verdict"><div class="vtext"><h3 class="ok" style="margin:0;font-size:19px">Không phạm các điều cấm trong Huyền cơ</h3><div>Không có số 0 trong dãy, không có hung tinh liền nhau, đuôi không phải đuôi phá tài, không dùng tứ quý.</div></div></div>`);
+  } else if (D.reasons.length){
+    parts.push(`<p class="warn"><b>Điểm cần lưu ý theo tài liệu:</b> ${D.reasons.join("; ")}.</p>`);
+  }
+  // Số 0
+  if (o.phone){
+    if (D.z.length){
+      parts.push(`<h3>Lưu ý số 0</h3><p class="small">${DZ_GEN} Số 0 đứng trước mất ít hơn số 0 đứng giữa và đứng sau.</p><ul class="notes">${D.z.map(x=>li(x.pos==="trước"?"":"warn",`<b>${esc(x.p.raw)}</b> – số 0 đứng <b>${x.pos}</b> ${nameOf(x.p.key)}, ở phần ${x.role}${x.pos==="trước"?" (mất ít hơn)":""}: ${DZ[x.p.key]}`)).join("")}</ul>`);
+    } else parts.push(`<h3>Lưu ý số 0</h3><p class="ok">Không có số 0 trong dãy (ngoài số 0 đầu nhà mạng).</p>`);
+  }
+  // Số 5
+  if (D.f5g.length || D.f5b.length){
+    parts.push(`<h3>Số 5 – hiển lộ, rõ ràng</h3><p class="small">Số 5 để tăng cường hoặc làm nổi bật một từ trường: đứng cạnh cát thì cát gấp đôi, đứng cạnh hung thì hung mạnh mẽ.</p><ul class="notes">${
+      D.f5g.map(p=>li("ok",`<b>${esc(p.raw)}</b> = ${p.code} ${nameOf(p.key)}: cát gấp đôi.`)).join("") +
+      D.f5b.map(p=>li("warn",`<b>${esc(p.raw)}</b> = ${p.code} ${nameOf(p.key)}: hung mạnh mẽ – kích nhầm vào hung.`)).join("")}</ul>`);
+  }
+  // Kết cấu
+  parts.push(`<h3>Kết cấu dãy số</h3>` + (D.gay.length
+    ? `<ul class="notes">${D.gay.map(x=>li("warn",`<b>${esc(x.raw)}</b>: ${P[x.i].code} ${nameOf(x.a)} + ${P[x.i+1].code} ${nameOf(x.b)} đứng liền nhau – sim bị gãy kết cấu${o.phone?", tài liệu xếp vào số xấu phải bỏ":""}.`)).join("")}</ul>`
+    : `<p class="ok">Không có hung tinh nào đứng liền nhau – kết cấu liên kết, không bị gãy.</p>`));
+  // Đuôi
+  if (o.money || o.phone){
+    if (D.tail) parts.push(`<h3>Đuôi số</h3><ul class="notes">${li("warn", DTAIL[D.tail] + (D.tail5?" Đi kèm số 5 ở đuôi càng làm hung hiển lộ.":"") + " Những sim này không có hậu thiên.")}</ul>`);
+    else parts.push(`<h3>Đuôi số</h3><p class="ok">Đuôi là ${nameOf(D.tailKey)} – không thuộc các đuôi phá tài.</p>`);
+  }
+  // Phục Vị
+  const pv = [];
+  D.runs.forEach(r=>pv.push(li(r.length>=4?"warn":"", r.length>=4 ? `<b>${r}</b>: ${DPV.quy}` : `<b>${r}</b> (tam hoa): Phục Vị kéo dài; tài liệu nhắc "giàu xong mới tìm tam hoa, tứ quý".`)));
+  if (D.pvCat.length) pv.push(li("ok", `${D.pvCat.map(p=>esc(p.raw)).join(", ")}: ${DPV.cat}`));
+  if (D.pvHung.length) pv.push(li("warn", `${D.pvHung.map(p=>esc(p.raw)).join(", ")}: ${DPV.hung}`));
+  if (D.pvMany) pv.push(li("warn", DPV.nhieu));
+  if (pv.length) parts.push(`<h3>Phục Vị – kéo dài</h3><ul class="notes">${pv.join("")}</ul>`);
+  // Âm dương
+  if (D.allCat) parts.push(`<h3>Cân bằng âm dương</h3><ul class="notes">${li("warn","Dãy toàn cát tinh / Phục Vị: tài liệu coi là sai lầm \"né hung tinh, chọn toàn cát\" – như uống thuốc bổ quá nhiều, sinh bệnh. Luật cân bằng âm dương: số có cát có hung, hung được chế ngự.")}</ul>`);
+  // Ngũ Quỷ
+  if (D.nq){
+    let h = `<h3>Ngũ Quỷ – cái đầu, đại diện trí tuệ tài năng (Hỏa) <span class="tag ${D.nq.cat?"g":"b"}">${D.nq.cat?"được chế ngự":"hóa hung"}</span></h3>`;
+    h += `<p class="sub">Tính cách</p>${ul(DNQ.tc)}`;
+    if (!D.nq.cat) h += `<p class="sub warn">Ngũ Quỷ hóa hung (chưa có Sinh Khí → Thiên Y → Diên Niên chế ngự)</p>${ul(DNQ.hung,"warn")}${ul([DNQ.tinh, DNQ.sk, DNQ.qn, DNQ.ts],"warn")}`;
+    else h += `<p class="ok">Ngũ Quỷ đã có tổ hợp chế ngự: phát huy mặt trí tuệ, tài hoa; hạn chế mặt biến động, đa nghi.</p>`;
+    h += `<p><b>Sự nghiệp:</b> ${DNQ.sn}</p><p class="small">${DNQ.luu}</p>`;
+    parts.push(h);
+  }
+  // Tuyệt Mệnh
+  if (D.tm){
+    parts.push(`<h3>Tuyệt Mệnh – đầu tư (Kim) <span class="tag ${D.tm.cat?"g":"b"}">${D.tm.cat?"hóa cát":"chưa hóa cát"}</span></h3>` +
+      (D.tm.cat ? `<p class="ok">${DTM_CAT}</p>` : `<p class="warn">Tuyệt Mệnh chưa được Thiên Y (hoặc Thiên Y → Diên Niên) đứng sau chế ngự: tiền đến nhanh đi nhanh, đầu tư dễ phá tài. Khi được hóa cát và đứng đúng vị trí, đây là năng lượng kích tiền mạnh thứ 2 sau Ngũ Quỷ.</p>`));
+  }
+  return parts.join("");
+}
+
+/* Bảng 7 quy tắc đổi số (SĐT) */
+function deepRulesHTML(D, opt, gender, TTX, JOB){
+  const st = [];
+  const f5bad = D.f5b.length || D.pvHung.length;
+  st.push(D.gay.length ? ["b","Gãy tại "+D.gay.map(x=>x.raw).join(", ")] : ["g","Không gãy mắt xích"]);
+  st.push(f5bad ? ["b","Kích vào hung: "+[...D.f5b.map(p=>p.raw+" (5 cạnh hung)"), ...D.pvHung.map(p=>p.raw+" (Phục Vị kéo dài hung)")].join(", ")] : ["g","Không kích nhầm vào hung"]);
+  st.push(D.allCat ? ["b","Toàn cát – thiếu cân bằng"] : !D.g ? ["b","Không có cát tinh"] : ["g",`${D.g} cát, ${D.b} hung`]);
+  if (JOB && JOB.items && JOB.items.length) st.push([JOB.items[0].lv[1], `${JOB.items[0].c.name}: ${JOB.items[0].lv[0]}`]);
+  else st.push(["p", opt.job ? "Chưa nhận diện được nhóm nghề" : "Nhập nghề nghiệp để xét"]);
+  if (TTX) st.push([TTX.label[1], TTX.label[0]+" (xem mục 9)"]);
+  else st.push(["p","Nhập căn cước / ngày sinh để xét"]);
+  let kua = null; try{ const bd = parseDate(opt.birth); if (bd) kua = kuaOf(bd.y, gender); }catch(e){}
+  st.push(["p", (kua ? `Cung mệnh hành ${kua.hanh} (tham khảo). ` : "") + "Tài liệu chưa nêu cách tính dụng thần – cần luận trực tiếp."]);
+  st.push(["p","Tài liệu không công bố công thức lõi; app thay bằng kiểm tra chế ngự hung tinh và chế ước căn cước."]);
+  return `<table><tr><th>Quy tắc đổi số</th><th>Nội dung</th><th>Số này</th></tr>${DRULES.map((r,i)=>`<tr><td><b>${i+1}. ${r[0]}</b></td><td class="small">${r[1]}</td><td><span class="tag ${st[i][0]}">${st[i][0]==="g"?"Đạt":st[i][0]==="b"?"Chưa đạt":"–"}</span> ${esc(st[i][1])}</td></tr>`).join("")}</table>`;
+}
+function deepGuideHTML(flagged){
+  let h = "";
+  if (flagged) h += `<h3>Dấu hiệu nhận biết sim bị gãy</h3><p>Nếu dùng sim 10–20–30 năm mà thấy: ${DSIGNS.join("; ").toLowerCase()} → nên bỏ sim. Thay sim là một trong những cách đảo vận nhanh nhất do thay đổi năng lượng lớn.</p>`;
+  h += `<h3>Sai lầm khi đổi số</h3>${ul(DMISTAKE)}<p class="small">Sống theo Thiên – Địa – Nhân nghĩa là cải vận nhưng không nghịch thiên, như uốn cây phải uốn từ từ: thỏa mãn chỉ số thông thiên, thuật hóa giải, chế ước điều xấu trong căn cước.</p>`;
+  h += `<h3>Tam tài phong thủy số – Đúng người, đúng số, đúng vận</h3><table><tr><th>Yếu tố</th><th>Ý nghĩa</th><th>Tam tài</th></tr>${DTAMTAI.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table>`;
+  return h;
+}
+
+/* Báo cáo khách hàng – lời lẽ dễ hiểu */
+function deepKHList(D, o){
+  o = o || {};
+  const g = [], w = [];
+  if (o.phone){
+    if (D.z.length) w.push(`Dãy số có số 0 (ngoài số 0 đầu nhà mạng) – năng lượng ẩn: ${uniqArr(D.z.map(x=>DZ_KH[x.p.key])).join("; ")}.`);
+    else g.push("Dãy số không có số 0 ẩn, năng lượng rõ ràng.");
+  }
+  if (D.gay.length) w.push("Có những đoạn năng lượng xấu đứng liền nhau, kết cấu số bị đứt gãy – về lâu dài dễ hao tổn.");
+  else g.push("Kết cấu số liền mạch, các phần hỗ trợ nhau.");
+  if (D.f5g.length) g.push("Có số 5 làm nổi bật năng lượng tốt – điểm tốt được nhân lên.");
+  if (D.f5b.length) w.push("Có số 5 làm nổi bật năng lượng chưa tốt – điểm yếu dễ bộc lộ rõ.");
+  if ((o.money||o.phone) && D.tail) w.push(DTAIL_KH[D.tail].charAt(0).toUpperCase()+DTAIL_KH[D.tail].slice(1)+".");
+  if (D.runs.some(r=>r.length>=4)) w.push("Có dãy số lặp (tứ quý trở lên) – dễ trì trệ, dùng lâu cơ hội và tài sản dễ hao.");
+  if (D.pvMany) w.push("Năng lượng chờ đợi quá nhiều – dễ trì trệ, bỏ lỡ cơ hội.");
+  if (D.allCat) w.push("Số toàn năng lượng tốt nhưng thiếu cân bằng – như dùng thuốc bổ quá liều.");
+  if (D.nq){ if (D.nq.cat) g.push("Trí tuệ, tài hoa, nhạy bén được phát huy theo hướng tích cực."); else w.push("Thông minh, nhiều ý tưởng nhưng hay đa nghi, cả thèm chóng chán, cuộc sống lên xuống thất thường; nên lắng nghe và giữ ổn định."); }
+  if (D.tm && (o.money||o.phone)){ if (D.tm.cat) g.push("Có năng lượng đầu tư được đặt đúng chỗ – thuận cho người làm kinh doanh, đầu tư."); else w.push("Tiền đến nhanh đi nhanh, cần thận trọng khi đầu tư."); }
+  return {g, w};
+}
+function deepKHHTML(D, o){
+  const L = deepKHList(D, o);
+  let h = "";
+  if (o && o.phone) h += `<p class="lead">${D.reasons.length ? `Theo các quy tắc chuyên sâu, số này <b class="warn">nên cân nhắc đổi</b>.` : `Theo các quy tắc chuyên sâu, số này <b class="ok">không phạm điều cấm</b>.`}</p>`;
+  if (L.g.length) h += `<p class="sub ok">Điểm thuận lợi</p>${ul(uniqArr(L.g),"ok")}`;
+  if (L.w.length) h += `<p class="sub warn">Cần lưu ý</p>${ul(uniqArr(L.w),"warn")}`;
+  return h;
+}
+const deepSect = (title, inner) => inner ? `<div class="sect"><h2>${title}</h2>${inner}</div>` : "";
+/* Chèn mục vào báo cáo khách hàng trước dòng ghi chú cuối */
+function deepInsertKH(html, title, inner){
+  if (!inner) return html;
+  const n = (html.match(/<div class="sect"><h2>/g)||[]).length + 1;
+  const s = deepSect(n+". "+title, inner);
+  const i = html.lastIndexOf('<p class="small" style="margin-top');
+  return i>=0 ? html.slice(0,i) + s + html.slice(i) : html + s;
+}
+
+/* ---------- Gắn vào các tab ---------- */
+/* SĐT: mục 10 báo cáo chính + mục chuyên sâu trong báo cáo khách hàng */
+function deepPhoneApply(s, R, opt, gender, TTX, JOB){
+  const P = R.pairs, el = document.getElementById("cDeep");
+  if (!el) return;
+  if (!P.length){ el.innerHTML = ""; return; }
+  const D = deepAnalyze(s, P, {phone:true, money:true, R});
+  el.innerHTML = `<h2>10. Luận chuyên sâu theo tài liệu (Huyền cơ – quy tắc đổi số)</h2>` +
+    deepDetailHTML(D, P, {phone:true, money:true}) +
+    `<h3>Đối chiếu 7 quy tắc đổi số</h3>` + deepRulesHTML(D, opt||{}, gender, TTX, JOB) +
+    deepGuideHTML(D.reasons.length>0);
+  const v = document.getElementById("cVerdict");
+  if (v) v.insertAdjacentHTML("beforeend", `<p><b>Huyền cơ (mục 10):</b> ${D.reasons.length ? `<span class="warn">phạm – ${esc(D.reasons.join("; "))}</span>` : `<span class="ok">không phạm điều cấm</span>`}.</p>`);
+  const kh = document.getElementById("articleKH");
+  if (kh) kh.innerHTML = deepInsertKH(kh.innerHTML, "Lưu ý chuyên sâu", deepKHHTML(D, {phone:true, money:true}));
+}
+/* Tab khác: biển số, số nhà, tài khoản */
+function deepGenericHTML(s, P, o){
+  if (!P || !P.length) return "";
+  const D = deepAnalyze(s, P, o);
+  return deepSect("Luận chuyên sâu theo tài liệu", deepDetailHTML(D, P, o));
+}
+function deepGenericKH(html, s, P, o){
+  if (!P || !P.length) return html;
+  const D = deepAnalyze(s, P, o);
+  return deepInsertKH(html, "Lưu ý chuyên sâu", deepKHHTML(D, o));
+}
+/* Chọn số: trừ điểm theo Huyền cơ */
+function deepPenalty(s, R){
+  const D = deepAnalyze(s, R.pairs, {phone:true, money:true, R});
+  let p = 0;
+  p += 5*(R.zeroCount||0);
+  p += 8*D.gay.length;
+  p += 3*D.f5b.length + 2*D.pvHung.length;
+  D.runs.forEach(r=>{ p += r.length>=4 ? 8 : 2; });
+  if (D.pvMany) p += 3;
+  if (D.allCat) p += 4;
+  return {p, D};
+}
+</script>
+
 <script>
 /* ================= PHẦN 7: NÚT "x" XÓA TỪNG Ô, NÚT XÓA TẤT CẢ, NÚT LÊN ĐẦU TRANG ================= */
 (function(){
