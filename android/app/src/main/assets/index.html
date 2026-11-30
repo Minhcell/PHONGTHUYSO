@@ -332,6 +332,9 @@ button.kh{background:#1f6f5c}
     <div class="f"><label for="mkMxh">Mật khẩu mạng xã hội đang dùng</label><input id="mkMxh" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="f"><label for="mkPhone">Mật khẩu mở điện thoại đang dùng</label><input id="mkPhone" inputmode="numeric" autocomplete="off"></div>
     <div class="f"><label for="mkBank">Mật khẩu / mã PIN ngân hàng đang dùng</label><input id="mkBank" inputmode="numeric" autocomplete="off"></div>
+    <div style="flex:1 1 100%;border-top:1px dashed var(--line,#ddd);margin-top:6px;padding-top:10px"><b>Đặt mật khẩu mới từ tên gợi ý</b> – cho ngân hàng / mạng xã hội yêu cầu chữ + số + ký tự đặc biệt</div>
+    <div class="f"><label for="mkHint">Tên gợi ý (chữ muốn có trong mật khẩu)</label><input id="mkHint" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div style="flex:1 1 200px"><label for="mkHintFor">Đặt cho</label><select id="mkHintFor"><option value="bank">Ngân hàng (thủ tài)</option><option value="mxh">Mạng xã hội</option><option value="phone">Điện thoại / máy tính</option><option value="mail">Email / tài khoản khác</option></select></div>
     <div style="flex:1 1 100%"><label>Yêu cầu (mục đích muốn mật khẩu hỗ trợ)</label><div class="chk" id="mkPurpose"></div></div>
     <div class="btns">
       <button type="submit" data-view="detail">Báo cáo chi tiết</button>
@@ -3429,7 +3432,8 @@ const MK_TYPES = [
 function renderMk(view){
   const kh = view==="kh", pf = mkProfile();
   const items = MK_TYPES.map(t=>({...t, pw: val(t.id)})).filter(t=>t.pw);
-  if (!items.length){ showRes("mk", `<p class="warn">Nhập ít nhất một mật khẩu (mạng xã hội, điện thoại hoặc ngân hàng) để luận.</p>`); return; }
+  const hint = val("mkHint").trim(), hintFor = val("mkHintFor");
+  if (!items.length && !hint){ showRes("mk", `<p class="warn">Nhập mật khẩu đang dùng để luận, hoặc nhập tên gợi ý để đặt mật khẩu mới.</p>`); return; }
   if (!pf.cc && !pf.bda && !pf.name){ showRes("mk", `<p class="warn">Nhập họ tên, ngày sinh hoặc căn cước để luận mật khẩu theo bản mệnh.</p>`); return; }
   const meta = `${pf.name?`${kh?"Khách hàng":"Họ tên"}: <b>${esc(pf.name)}</b> · `:""}${pf.bd?`Ngày sinh: ${esc(val("mkBirth"))} · `:""}${pf.purps.length?`Yêu cầu: ${pf.purps.map(k=>PURP[k].name).join(", ")} · `:""}Ngày lập: ${today()}`;
   let h = head(kh ? "BÁO CÁO MẬT KHẨU HỢP PHONG THỦY" : "LUẬN MẬT KHẨU ĐANG DÙNG & ĐỀ XUẤT MẬT KHẨU MỚI", meta), k = 0; const N = ()=>(++k)+". ";
@@ -3464,7 +3468,7 @@ function renderMk(view){
         if (same.length) b += `<p>Cùng độ dài ${L} số: <b style="font-size:20px;letter-spacing:2px">${esc(same[0].s)}</b>${same.length>1?` · dự phòng ${same.slice(1).map(x=>esc(x.s)).join(", ")}`:""}</p>${kh?"":chipsOf(same[0].P)+ul(tkChecks(same[0], cfg))}`;
       }
       const word = hasLetter ? t.pw.replace(/[^a-zA-ZÀ-ỹĐđ]/g,"") : "";
-      b += pw3Block(cfg, kh, t.letters ? (word || (pf.name ? unaccent(pf.name).split(/\s+/).pop() : "")) : "");
+      b += pw3Block(cfg, kh, t.letters ? (word || hint || (pf.name ? unaccent(pf.name).split(/\s+/).pop() : "")) : (t.key==="bank" && hint ? hint : ""));
       if (t.letters && word) b += `<p class="small">Mật khẩu chữ + số + ký tự đặc biệt giữ phần chữ "${esc(word)}" của mật khẩu đang dùng.</p>`;
     }
     h += sect(N()+t.name, b);
@@ -3472,6 +3476,30 @@ function renderMk(view){
   const typeSecs = h; h = hBefore;
   if (summary.length) h += sect("Tóm tắt", `<table><tr><th>Mật khẩu</th><th>Kết luận</th></tr>${summary.map(x=>`<tr><td>${x[0]}</td><td><span class="tag ${x[1][1]}">${x[1][0]}</span></td></tr>`).join("")}</table>`);
   h += typeSecs;
+  if (hint){
+    const forName = {bank:"ngân hàng", mxh:"mạng xã hội", phone:"điện thoại / máy tính", mail:"email / tài khoản khác"}[hintFor];
+    const base = hintFor==="bank" ? MC_PKG.ngankim : MC_PKG.ungthien;
+    const cfg = {needs:pf.needs, kua:pf.kua, pkg: mkPkg(base, pf.purps)};
+    const word = hint.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").replace(/[^A-Za-z]/g,"");
+    let b = `<p>Tên gợi ý: <b style="font-size:20px">${esc(hint)}</b> – đặt mật khẩu ${forName} theo ${base.name}${pf.purps.length?`, cộng yêu cầu ${pf.purps.map(k=>PURP[k].name.toLowerCase()).join(", ")}`:""}.</p>`;
+    if (!word) b += `<p class="warn">Tên gợi ý cần có chữ cái.</p>`;
+    else {
+      const wr = {...tkEval(nickDigits(word), cfg), s:nickDigits(word)};
+      if (!kh && wr.P && wr.P.length) b += `<p class="sub">Năng lượng riêng của tên "${esc(word)}" (A=01 … Z=26)</p>${chipsOf(wr.P)}<p class="small">App giữ nguyên tên, chọn dãy số nối sau và vị trí ký tự đặc biệt (ký tự ngắt chuỗi) để bù các hung tinh của tên và của bản mệnh.</p>`;
+      const M = pwFromWord(word, cfg, 5);
+      if (M.length){
+        const m = M[0];
+        b += `<div class="detail good" style="margin:8px 0"><b>Mật khẩu đề xuất (chữ + số + ký tự đặc biệt)</b><p style="font-size:24px;font-weight:700;letter-spacing:2px;margin:6px 0">${esc(m.show)}</p>`;
+        b += `<p class="small">Dự phòng: ${M.slice(1).map(x=>`<b>${esc(x.show)}</b>`).join(" · ")}. Có thể thay "@" bằng "#", "!", "$" – năng lượng không đổi.</p>`;
+        if (!kh) b += chipsOf(m.P) + ul(tkChecks(m, cfg)) + `<p class="small">Ký tự "@" đặt ${m.p<0?"ở cuối":m.inWord?"giữa các chữ của tên":"giữa tên và số / trong dãy số"}${m.cut?` để ngắt cặp ${esc(m.cut)} ${nameOf(MAP[m.cut].key)}`:""}.</p>`;
+        else b += `<p>Mật khẩu giữ tên gợi ý, có chữ hoa, số và ký tự đặc biệt – đáp ứng yêu cầu của đa số ngân hàng / mạng xã hội, đồng thời hợp bản mệnh.</p>`;
+        b += `</div>`;
+      }
+      b += `<p class="sub">Nếu chỉ cho phép số</p>` + pw3Block(cfg, kh, "");
+    }
+    h += sect(N()+"Đặt mật khẩu "+forName+" từ tên gợi ý", b);
+    if (!summary.length) h = h.replace('<div class="sect"><h2>Tóm tắt','<div class="sect" style="display:none"><h2>Tóm tắt');
+  }
   h += sect(N()+"Cách dùng", ul(["Sách: mật khẩu chỉ nên dùng cho tối đa 2 thiết bị/ứng dụng; nhập thường xuyên để kích hoạt.", `Mật khẩu điện thoại, mạng xã hội theo ${MC_PKG.ungthien.name} (thời hạn ${MC_PKG.ungthien.life}); mật khẩu ngân hàng theo ${MC_PKG.ngankim.name}.`, "Không dùng ngày sinh, số điện thoại làm mật khẩu; bật xác thực 2 lớp, sinh trắc học/OTP; không chia sẻ mật khẩu.", "Báo cáo có chứa mật khẩu – xóa hoặc cất giữ cẩn thận sau khi xem."]));
   showRes("mk", h + (kh ? KH_NOTE : foot));
 }
