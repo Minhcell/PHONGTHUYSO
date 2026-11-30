@@ -329,11 +329,11 @@ button.kh{background:#1f6f5c}
     <div style="flex:1 1 170px"><label for="mkBirth">Ngày sinh</label><input id="mkBirth" inputmode="numeric" autocomplete="off"></div>
     <div style="flex:0 1 130px"><label for="mkGender">Giới tính</label><select id="mkGender"><option value="nam">Nam</option><option value="nu">Nữ</option></select></div>
     <div class="f"><label for="mkCC">Số căn cước</label><input id="mkCC" inputmode="numeric" autocomplete="off"></div>
-    <div class="f"><label for="mkMxh">Mật khẩu mạng xã hội đang dùng</label><input id="mkMxh" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-    <div class="f"><label for="mkPhone">Mật khẩu mở điện thoại đang dùng</label><input id="mkPhone" inputmode="numeric" autocomplete="off"></div>
-    <div class="f"><label for="mkBank">Mật khẩu / mã PIN ngân hàng đang dùng</label><input id="mkBank" inputmode="numeric" autocomplete="off"></div>
+    <div class="f"><label for="mkMxh">Mật khẩu mạng xã hội đang dùng</label><input id="mkMxh" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="f"><label for="mkPhone">Mật khẩu mở điện thoại đang dùng</label><input id="mkPhone" type="password" inputmode="numeric" autocomplete="off"></div>
+    <div class="f"><label for="mkBank">Mật khẩu / mã PIN ngân hàng đang dùng</label><input id="mkBank" type="password" inputmode="numeric" autocomplete="off"></div>
     <div style="flex:1 1 100%;border-top:1px dashed var(--line,#ddd);margin-top:6px;padding-top:10px"><b>Đặt mật khẩu mới từ tên gợi ý</b> – cho ngân hàng / mạng xã hội yêu cầu chữ + số + ký tự đặc biệt</div>
-    <div class="f"><label for="mkHint">Tên gợi ý (chữ muốn có trong mật khẩu)</label><input id="mkHint" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="f"><label for="mkHint">Tên gợi ý (không bắt buộc – chữ muốn có trong mật khẩu)</label><input id="mkHint" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div style="flex:1 1 200px"><label for="mkHintFor">Đặt cho</label><select id="mkHintFor"><option value="bank">Ngân hàng (thủ tài)</option><option value="mxh">Mạng xã hội</option><option value="phone">Điện thoại / máy tính</option><option value="mail">Email / tài khoản khác</option></select></div>
     <div style="flex:1 1 100%"><label>Yêu cầu (mục đích muốn mật khẩu hỗ trợ)</label><div class="chk" id="mkPurpose"></div></div>
     <div class="btns">
@@ -2906,9 +2906,13 @@ function sha256(str){
   }
   return H.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");
 }
-const ADMIN_H = "35440875022f706586f9a8c92cff5e9daccbde177812767258b8352f20ee55eb";
-const PW_KEY = "bcls_pw_hash";
-const getPwH = () => { try{ return localStorage.getItem(PW_KEY) || ADMIN_H; }catch(e){ return window.__pwh || ADMIN_H; } };
+const ADMIN_DEF = "21b740f069f2f504ae7839b7ed4cfc8a77de1b9ea0bb0a91881f6d66c6715a70"; // mật khẩu admin mặc định (đổi được trong app)
+const PW_KEY = "bcls_pw_hash", ADM_KEY = "bcls_admin_hash";
+const getAdminH = () => { try{ return localStorage.getItem(ADM_KEY) || ADMIN_DEF; }catch(e){ return window.__admh || ADMIN_DEF; } };
+const setAdminH = h => { try{ localStorage.setItem(ADM_KEY, h); }catch(e){ window.__admh = h; } };
+const getPwH = () => { try{ return localStorage.getItem(PW_KEY) || getAdminH(); }catch(e){ return window.__pwh || getAdminH(); } };
+// so khớp mật khẩu: nhận cả bản có dấu và không dấu (VD "Thắm" = "Tham")
+const pwMatch = (v, h) => !!v && (sha256(v)===h || sha256(v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D"))===h);
 const setPwH = h => { try{ localStorage.setItem(PW_KEY, h); }catch(e){ window.__pwh = h; } };
 let UNLOCKED = false, PENDING = null;
 (function(){
@@ -2923,7 +2927,7 @@ let UNLOCKED = false, PENDING = null;
   const div = document.createElement("div");
   div.innerHTML = `<div class="mdl" id="mdlPw"><div class="bx"><h3>Nhập mật khẩu sử dụng</h3><input type="password" id="pwIn" autocomplete="off"><p class="err" id="pwErr"></p><div class="row"><button type="button" class="sec" id="pwCancel">Hủy</button><button type="button" id="pwOk">OK</button></div></div></div>
 <div class="mdl" id="mdlMsg"><div class="bx"><h3 id="msgT">Thông báo</h3><p id="msgB"></p><div class="row"><button type="button" id="msgOk">OK</button></div></div></div>
-<div class="mdl" id="mdlChg"><div class="bx"><h3>Đổi mật khẩu sử dụng</h3><label>Mật khẩu admin</label><input type="password" id="chA" autocomplete="off"><label>Mật khẩu mới</label><input type="password" id="chN" autocomplete="new-password"><label>Xác nhận mật khẩu mới</label><input type="password" id="chC" autocomplete="new-password"><p class="err" id="chErr"></p><div class="row"><button type="button" class="sec" id="chCancel">Hủy</button><button type="button" id="chOk">OK</button></div></div></div>
+<div class="mdl" id="mdlChg"><div class="bx"><h3>Đổi mật khẩu</h3><label>Loại mật khẩu cần đổi</label><select id="chWhat" style="margin-bottom:10px"><option value="user">Mật khẩu sử dụng (nhập khi tra)</option><option value="admin">Mật khẩu admin</option></select><label>Mật khẩu admin hiện tại</label><input type="password" id="chA" autocomplete="off"><label>Mật khẩu mới</label><input type="password" id="chN" autocomplete="new-password"><label>Xác nhận mật khẩu mới</label><input type="password" id="chC" autocomplete="new-password"><p class="err" id="chErr"></p><div class="row"><button type="button" class="sec" id="chCancel">Hủy</button><button type="button" id="chOk">OK</button></div></div></div>
 <button type="button" id="pwKnob" aria-label=""></button>`;
   while (div.firstChild) document.body.appendChild(div.firstChild);
   const $ = id => document.getElementById(id);
@@ -2940,7 +2944,7 @@ let UNLOCKED = false, PENDING = null;
   const tryPw = () => {
     const v = $("pwIn").value;
     show("mdlPw", false);
-    if (v && sha256(v) === getPwH()){
+    if (pwMatch(v, getPwH()) || pwMatch(v, getAdminH())){
       UNLOCKED = true;
       const P = PENDING; PENDING = null;
       if (P){ if (P.form.requestSubmit) P.form.requestSubmit(P.sub && P.sub.form===P.form ? P.sub : undefined); else P.form.dispatchEvent(new Event("submit",{cancelable:true})); }
@@ -2952,17 +2956,22 @@ let UNLOCKED = false, PENDING = null;
   // nút tròn: nhấn giữ 5 giây mới mở đổi mật khẩu
   const kn = $("pwKnob"); let tm = null;
   const stop = () => { if (tm){ clearTimeout(tm); tm = null; } };
-  kn.addEventListener("pointerdown", e=>{ e.preventDefault(); stop(); tm = setTimeout(()=>{ tm = null; ["chA","chN","chC"].forEach(i=>$(i).value=""); $("chErr").textContent=""; show("mdlChg", true); setTimeout(()=>$("chA").focus(),50); }, 5000); });
+  kn.addEventListener("pointerdown", e=>{ e.preventDefault(); stop(); tm = setTimeout(()=>{ tm = null; ["chA","chN","chC"].forEach(i=>$(i).value=""); $("chWhat").value="user"; $("chErr").textContent=""; show("mdlChg", true); setTimeout(()=>$("chA").focus(),50); }, 5000); });
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>kn.addEventListener(ev, stop));
   kn.addEventListener("contextmenu", e=>e.preventDefault());
   kn.addEventListener("click", e=>e.preventDefault());
   $("chCancel").onclick = () => show("mdlChg", false);
   $("chOk").onclick = () => {
     const a = $("chA").value, n = $("chN").value, c = $("chC").value;
-    if (sha256(a) !== ADMIN_H){ $("chErr").textContent = "Mật khẩu admin không đúng."; return; }
+    if (!pwMatch(a, getAdminH())){ $("chErr").textContent = "Mật khẩu admin không đúng."; return; }
     if (n.length < 4){ $("chErr").textContent = "Mật khẩu mới cần ít nhất 4 ký tự."; return; }
     if (n !== c){ $("chErr").textContent = "Xác nhận mật khẩu mới không khớp."; return; }
-    setPwH(sha256(n)); UNLOCKED = false; show("mdlChg", false); msg("Thành công", "Đã đổi mật khẩu sử dụng.");
+    const what = $("chWhat").value;
+    if (what==="admin"){
+      const usedDefault = (()=>{ try{ return !localStorage.getItem(PW_KEY); }catch(e){ return !window.__pwh; } })();
+      if (usedDefault) setPwH(getAdminH());           // giữ nguyên mật khẩu sử dụng hiện tại
+      setAdminH(sha256(n)); UNLOCKED = false; show("mdlChg", false); msg("Thành công", "Đã đổi mật khẩu admin. Mật khẩu sử dụng không đổi.");
+    } else { setPwH(sha256(n)); UNLOCKED = false; show("mdlChg", false); msg("Thành công", "Đã đổi mật khẩu sử dụng."); }
   };
 })();
 </script>
@@ -2971,7 +2980,7 @@ let UNLOCKED = false, PENDING = null;
 const BANKS = [ // độ dài số tài khoản thường gặp – chỉ là giá trị gợi ý, cần chỉnh theo quy định của ngân hàng
   ["vcb","Vietcombank",10],["vietin","VietinBank",12],["bidv","BIDV",12],["agri","Agribank",13],["tcb","Techcombank",10],["mb","MB Bank",10],
   ["acb","ACB",8],["vpb","VPBank",9],["tpb","TPBank",11],["stb","Sacombank",12],["vib","VIB",12],["shb","SHB",10],["hdb","HDBank",12],
-  ["ocb","OCB",10],["msb","MSB",12],["seab","SeABank",12],["lpb","LPBank",12],["eib","Eximbank",12],["khac","Ngân hàng khác",10]
+  ["ocb","OCB",10],["msb","MSB",12],["seab","SeABank",12],["lpb","LPBank",12],["eib","Eximbank",12],["shinhan","Shinhan Bank",12],["khac","Ngân hàng khác",10]
 ];
 const ACC_PKG = {
   thutai:{name:"Gói Thủ Tài", desc:"Giữ tiền, thủ tài tốt, kiểm soát chi tiêu hiệu quả.", seq:[["TY","DN"],["TY","PV"]], tail:["DN","TY"], avoid:[["TY","LS"],["TY","HH"],["TY","TM"],["TY","NQ"]]},
@@ -3454,7 +3463,7 @@ function renderMk(view){
     let b = "";
     if (!r.P || !r.P.length){ b += `<p class="warn">Mật khẩu quá ngắn để tách cặp số.</p>`; h += sect(N()+t.name, b); return; }
     const v = mkVerdict(r, pf); summary.push([t.name, v]);
-    b += `<p>Mật khẩu đang dùng: <b style="font-size:20px;letter-spacing:2px">${esc(t.pw)}</b> – <span class="tag ${v[1]}">${v[0]}</span></p>`;
+    b += `<p>Mật khẩu đang dùng: <b style="font-size:20px;letter-spacing:2px">${"•".repeat(t.pw.length)}</b> (${t.pw.length} ký tự) – <span class="tag ${v[1]}">${v[0]}</span></p>`;
     if (!t.letters && hasLetter) b += `<p class="warn">${t.key==="bank"?"Mã PIN ngân hàng":"Mật khẩu mở máy"} thường chỉ dùng chữ số; sách cũng dặn mật khẩu chỉ nên dùng chữ số.</p>`;
     if (!digitsOnly && /[^a-zA-Z0-9À-ỹĐđ\s]/.test(t.pw)) b += `<p class="small">Ký tự đặc biệt trong mật khẩu làm đứt chuỗi cặp số – app đã tính theo đúng vị trí đang đặt.</p>`;
     if (!kh) b += chipsOf(r.P) + ul(tkChecks(r, cfg));
@@ -3524,7 +3533,7 @@ document.getElementById("frmMk").addEventListener("submit", e=>{ e.preventDefaul
   document.head.appendChild(css);
 
   // 1) Nút "x" ở cuối mỗi ô nhập
-  const SKIP = new Set(["checkbox","radio","file","password","hidden","button","submit","range","color"]);
+  const SKIP = new Set(["checkbox","radio","file","hidden","button","submit","range","color"]);
   const fields = [...document.querySelectorAll("form input, form textarea")].filter(el=>!SKIP.has((el.type||"").toLowerCase()) && !el.closest(".mdl"));
   fields.forEach(el=>{
     const w = document.createElement("span");
