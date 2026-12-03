@@ -83,6 +83,11 @@ ul.notes li{margin:6px 0}
 .nav .ngrow{display:flex;flex-wrap:wrap;gap:6px}
 .nav .nsub{display:none;flex-wrap:wrap;gap:6px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 6px 18px rgba(0,0,0,.15)}
 .nav .nsub.open{display:flex}
+.nav .ngt{flex:1 1 100%;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.4px;margin:6px 2px 0}
+.nav .ngt:first-child{margin-top:0}
+.nav .gbtn{flex:1 1 auto;text-align:left;padding:11px 16px;font-size:15px}
+.nav .gbtn .cur{font-size:14px!important;font-weight:700!important}
+.nav .nsub{max-height:70vh;overflow-y:auto}
 .nav .gbtn .cur{font-weight:500;font-size:12px;opacity:.9}
 .nav .gbtn .cur:not(:empty)::before{content:"· "}
 .nav .gbtn.open{box-shadow:0 0 0 2px var(--gold)}
@@ -138,30 +143,23 @@ button.kh{background:#1f6f5c}
 </header>
 <nav class="nav" id="nav">
   <div class="ngrow">
-    <button type="button" class="gbtn" data-grp="canhan">Số cá nhân <span class="cur"></span> ▾</button>
-    <button type="button" class="gbtn" data-grp="taisan">Số tài sản <span class="cur"></span> ▾</button>
-    <button type="button" class="gbtn" data-grp="mang">Mạng – mật khẩu <span class="cur"></span> ▾</button>
-    <button type="button" class="gbtn" data-grp="chonso">Chọn số <span class="cur"></span></button>
-    <button type="button" class="gbtn" data-grp="tracuu">Tra cứu theo sách <span class="cur"></span> ▾</button>
+    <button type="button" class="gbtn" data-grp="all">☰ Mục tra cứu <span class="cur"></span> ▾</button>
   </div>
-  <div class="nsub" data-grp="canhan">
+  <div class="nsub" data-grp="all">
+    <div class="ngt">Số cá nhân</div>
     <button type="button" data-tab="sdt" class="on">SĐT & Căn cước</button>
     <button type="button" data-tab="ht">Họ tên</button>
     <button type="button" data-tab="hp">Hôn phối</button>
-  </div>
-  <div class="nsub" data-grp="taisan">
+    <div class="ngt">Số tài sản</div>
     <button type="button" data-tab="xe">Biển số xe</button>
     <button type="button" data-tab="nha">Số nhà</button>
     <button type="button" data-tab="tk">Tài khoản – Mật khẩu</button>
-  </div>
-  <div class="nsub" data-grp="mang">
+    <div class="ngt">Mạng – mật khẩu</div>
     <button type="button" data-tab="nick">Nick MXH</button>
     <button type="button" data-tab="mk">Luận mật khẩu</button>
-  </div>
-  <div class="nsub" data-grp="chonso">
+    <div class="ngt">Chọn số</div>
     <button type="button" data-tab="chon">Luận chọn số</button>
-  </div>
-  <div class="nsub" data-grp="tracuu">
+    <div class="ngt">Tra cứu theo sách</div>
     <button type="button" data-tab="xoso">Xổ số</button>
     <button type="button" data-tab="trilieu">Số trị liệu</button>
     <button type="button" data-tab="truongsinh">12 Trường Sinh – Địa chi</button>
@@ -4669,7 +4667,7 @@ function mmttScore(s, P, pf){
       const sub = nav.querySelector('.nsub[data-grp="'+b.dataset.grp+'"]');
       const n = sub ? sub.querySelectorAll("button[data-tab]").length : 0;
       const tb = on ? nav.querySelector('.nsub button[data-tab="'+t+'"]') : null;
-      cur.textContent = (on && n>1 && tb) ? tb.textContent : "";
+      cur.textContent = (on && tb) ? tb.textContent : "";
     });
     closeAll();
   };
