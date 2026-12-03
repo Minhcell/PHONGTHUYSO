@@ -1043,6 +1043,7 @@ function render(s, gender, startYear, opt){
   document.getElementById("articleKH").innerHTML = buildKH({s,P,n,R,cnt,strength,order,combos,specials,last,tail3,lab,gender,startYear,opt,JOB,pretty,dstr,ccKH: TTX?TTX.kh:"", ttb: TTB});
   if (typeof richPhoneApply==="function") richPhoneApply(s, R, opt, gender);
   if (typeof deepPhoneApply==="function") deepPhoneApply(s, R, opt, gender, TTX, JOB);
+  if (typeof bookCodesApply==="function") bookCodesApply(s, R, opt, gender, JOB);
   CURRENT = {pretty, file: "PhanTich_"+full, fileKH: "BaoCao_"+full};
   setView(opt.view||"detail");
   document.getElementById("copyMsg").textContent = "";
@@ -1823,7 +1824,7 @@ function renderTT(view){
     const je = jobElement(job);
     h += sect("4. Nghề nghiệp theo ngũ hành", je ? (()=>{ const r=relation(kua.hanh, je.el); return `<p>Nghề "${esc(job)}" thuộc hành <b>${je.el}</b>; cung mệnh ${kua.cung} hành <b>${kua.hanh}</b> → <span class="tag ${r[2]}">${r[0]}</span>: ${r[1]}.</p><p class="small">Sách: so ngũ hành của người với ngũ hành của nghề để biết nghề có thích hợp hay không.</p>`; })() : `<p>Chưa nhận diện được ngũ hành của nghề này.</p>`);
   }
-  if (typeof strengthHTML==="function" && (cc||bda)) h += sect("Cường độ năng lượng bản mệnh", strengthHTML(cc ? cc.P : bda.P, {}) + balanceHTML(cc ? cc.P : bda.P));
+  if (typeof strengthHTML==="function" && (cc||bda)) h += sect("Cường độ năng lượng bản mệnh", strengthHTML(cc ? cc.P : bda.P, {}) + balanceHTML(cc ? cc.P : bda.P) + `<h3>Tam số thành tượng của bản mệnh</h3>` + tamsoHTML(cc ? cc.P : bda.P, false));
   if (typeof deepStarsSect==="function"){ if (cc) h += deepStarsSect("Chân dung bản mệnh theo các sao trong căn cước", cc.P, false); else if (bda) h += deepStarsSect("Chân dung theo các sao trong ngày sinh", bda.P, false); }
   h += foot;
   showRes("tt", h);
@@ -2080,6 +2081,7 @@ function scoreNum(full, pf){
   if (R.zeroCount>1) sc -= 3*(R.zeroCount-1);
   SPECIAL.forEach(x=>{ if (x.bad){ const h=[...new Set(x.list.filter(t=>x.tail?s.endsWith(t):s.includes(t)))]; if (h.length>=x.need) sc -= 6; } });
   if (isBad(last)) sc -= 6;
+  if (typeof mmttScore==="function"){ const ms = mmttScore(s, P, pf); sc += ms.sc; ms.L.filter(x=>x.c==="ok").slice(0,2).forEach(x=>why.push(`${x.n}${x.h?" ("+x.h+")":""}.`)); }
   if (typeof balanceScore==="function"){ const bs = balanceScore(P); sc += bs.sc; bs.B.kich.filter(x=>x.ok).slice(0,2).forEach(x=>why.push(`Hung được kích lợi: ${x.p.raw}→${x.nx.raw} (${nameOf(x.p.key)} + ${nameOf(x.nx.key)}).`)); }
   if (typeof strengthScore==="function"){ const ss = strengthScore(P); sc += 2*ss.sc; if (ss.A.cat>ss.A.hung) why.push(`Cường độ cát ${ss.A.cat}% > hung ${ss.A.hung}%; cặp kết quả ${ss.A.tailPct}%.`); }
   if (typeof deepPenalty==="function"){ const dp = deepPenalty(s, R); sc -= dp.p; if (!dp.D.gay.length && !R.zeroCount && !dp.D.tail) why.push("Không phạm Huyền cơ: không có số 0, không gãy kết cấu, đuôi không phá tài."); }
@@ -2162,7 +2164,7 @@ async function runChon(view){
   if (val("chRef") && results.length) h += sect((listRaw.trim()?"5":"4")+". Đối chiếu: kết quả chính (số tham khảo) và kết quả phụ (app tối ưu)", refCompareHTML(val("chRef"), results[0].full, pf, false));
   if (results.length && typeof strengthHTML==="function"){
     const bp = results[0].R.pairs, bf = results[0].full;
-    h += sect(nSect(h)+". Phân tích chi tiết số tốt nhất "+bf.slice(0,4)+" "+bf.slice(4,7)+" "+bf.slice(7), strengthHTML(bp, {gender:pf.g}) + balanceHTML(bp) + `<h3>Diễn giải từng cặp</h3>` + bp.map((p,i)=>pairDeepHTML(p,i,bp,bp.map(x=>x.key))).join(""));
+    h += sect(nSect(h)+". Phân tích chi tiết số tốt nhất "+bf.slice(0,4)+" "+bf.slice(4,7)+" "+bf.slice(7), strengthHTML(bp, {gender:pf.g}) + balanceHTML(bp) + `<h3>Diễn giải từng cặp</h3>` + bp.map((p,i)=>pairDeepHTML(p,i,bp,bp.map(x=>x.key))).join("") + `<h3>Tam số thành tượng</h3>` + tamsoHTML(bp, false) + `<h3>Mật mã từ trường</h3>` + mmttHTML(mmttAnalyze(normalize(bf), bp, {gender:pf.g, phone:true})));
     h += deepStarsSect(nSect(h)+". Ý nghĩa các sao trong số tốt nhất", bp, true);
   }
   if (typeof profileDeep==="function") h += profileDeep(pf, false, h);
@@ -3826,13 +3828,14 @@ function deepPhoneApply(s, R, opt, gender, TTX, JOB){
 function deepGenericHTML(s, P, o){
   if (!P || !P.length) return "";
   const D = deepAnalyze(s, P, o);
-  return deepSect("Luận chuyên sâu theo tài liệu", deepDetailHTML(D, P, o) + (typeof strengthHTML==="function" ? strengthHTML(P) : "") + (typeof balanceHTML==="function" ? balanceHTML(P) : "")) + (typeof deepStarsSect==="function" ? deepStarsSect("Ý nghĩa chi tiết các sao trong dãy", P, true) : "");
+  return deepSect("Luận chuyên sâu theo tài liệu", deepDetailHTML(D, P, o) + (typeof strengthHTML==="function" ? strengthHTML(P) : "") + (typeof balanceHTML==="function" ? balanceHTML(P) : "") + (typeof tamsoHTML==="function" ? `<h3>Tam số thành tượng – các cặp liền nhau</h3>` + tamsoHTML(P, false) + `<h3>Mật mã từ trường trong sách</h3>` + mmttHTML(mmttAnalyze(s, P, {})) : "")) + (typeof deepStarsSect==="function" ? deepStarsSect("Ý nghĩa chi tiết các sao trong dãy", P, true) : "");
 }
 function deepGenericKH(html, s, P, o){
   if (!P || !P.length) return html;
   const D = deepAnalyze(s, P, o);
   html = deepInsertKH(html, "Lưu ý chuyên sâu", deepKHHTML(D, o));
   if (typeof strengthKH==="function") html = deepInsertKH(html, "Mức mạnh – yếu của năng lượng", strengthKH(P) + (typeof balanceKH==="function" ? balanceKH(P) : ""));
+  if (typeof tamsoKH==="function") html = deepInsertKH(html, "Ý nghĩa các tổ hợp trong dãy", tamsoKH(P));
   if (typeof deepKHStars==="function") html = deepInsertKH(html, "Đặc điểm theo năng lượng của dãy số", deepKHStars(P, 3));
   return html;
 }
@@ -4234,7 +4237,7 @@ function strengthKH(P){
 /* điểm chọn số theo cường độ */
 function strengthScore(P){
   const A = strengthAnalyze(P);
-  const kichSet = new Set(P.map((p,i)=>isBad(p.key) && P[i+1] && isGood(P[i+1].key) && pctOf(P[i+1])>=pctOf(p) ? i : -1).filter(i=>i>=0));
+  const kichSet = new Set(P.map((p,i)=>isBad(p.key) && P[i+1] && isGood(P[i+1].key) && pctOf(P[i+1])>=pctOf(p) && hungResolved(A.K,i)>0 ? i : -1).filter(i=>i>=0));
   const hungNet = P.reduce((s,p,i)=>s + (isBad(p.key) && !kichSet.has(i) ? pctOf(p) : 0), 0);
   let sc = (Math.min(A.cat, 400) - hungNet)/25;  // hung được kích lợi không bị trừ; cát quá nhiều không cộng thêm
   if (A.tail && isGood(A.tail.key)) sc += A.tailPct/25;
@@ -4282,21 +4285,21 @@ const QUAMANH = {
 function balanceAnalyze(P){
   const K = P.map(p=>p.key), n = P.length;
   const g = K.filter(isGood).length, b = K.filter(isBad).length;
-  const kich = [], nham = [];
+  const kich = [], nham = [], semi = [];
   P.forEach((p,i)=>{
     if (!isBad(p.key)) return;
-    const nx = P[i+1];
-    if (nx && isGood(nx.key)) kich.push({p, nx, c: C[p.key+">"+nx.key], ok: typeof pctOf==="function" ? pctOf(nx) >= pctOf(p) : true});
-    else nham.push({p, nx, r: hungResolved(K,i)});
+    const nx = P[i+1], r = hungResolved(K,i);
+    if (nx && isGood(nx.key)){ const o = {p, nx, r, c: C[p.key+">"+nx.key], ok: typeof pctOf==="function" ? pctOf(nx) >= pctOf(p) : true}; (r>0 ? kich : semi).push(o); }
+    else nham.push({p, nx, r});
   });
   const strongCat = P.filter(p=>isGood(p.key) && (typeof lvOf==="function" ? lvOf(p) : p.level)<=2).length;
   let lab;
   if (!b) lab = ["Toàn cát – thiếu cân bằng âm dương","p"];
   else if (!g) lab = ["Toàn hung – cần thay số","b"];
-  else if (!nham.length && kich.every(x=>x.ok)) lab = ["Cát – hung phối hợp tốt: hung được kích lợi","g"];
-  else if (kich.length) lab = ["Phối hợp một phần: có hung được kích lợi, có hung đặt chưa đúng chỗ","p"];
+  else if (!nham.length && !semi.length && kich.every(x=>x.ok)) lab = ["Cát – hung phối hợp tốt: hung được kích lợi","g"];
+  else if (kich.length || semi.length) lab = ["Phối hợp một phần: còn hung tinh chưa được chế ngự đúng sao theo sách","p"];
   else lab = ["Hung chưa được dùng đúng chỗ","b"];
-  return {g, b, kich, nham, strongCat, lab, K};
+  return {g, b, kich, nham, semi, strongCat, lab, K};
 }
 function balanceHTML(P){
   if (!P || !P.length) return "";
@@ -4309,14 +4312,17 @@ function balanceHTML(P){
     [...new Set(P.filter(p=>isGood(p.key)||p.key==="PV").map(p=>p.key))].forEach(k=>{ if (QUAMANH[k] && P.filter(p=>p.key===k).length>=2) L.push(["warn", QUAMANH[k]]); });
   }
   B.kich.forEach(x=>L.push([x.ok?"ok":"", `<b>${esc(x.p.raw)} → ${esc(x.nx.raw)}</b> (${nameOf(x.p.key)} + ${nameOf(x.nx.key)}): ${KICH[x.p.key]}${x.c?" Tổ hợp: "+x.c[0]:""}${x.ok?"":" Cát đứng sau yếu hơn hung nên lực kích lợi còn hạn chế."}`]));
+  const CHENGU = {TM:"Thiên Y đứng ngay sau, hoặc Thiên Y → Diên Niên", LS:"Diên Niên", HH:"Sinh Khí + Diên Niên hoặc Sinh Khí + Sinh Khí", NQ:"Sinh Khí → Thiên Y → Diên Niên"};
+  B.semi.forEach(x=>L.push(["", `<b>${esc(x.p.raw)} → ${esc(x.nx.raw)}</b> (${nameOf(x.p.key)} + ${nameOf(x.nx.key)}): có cát tinh đứng sau${x.c?" – "+x.c[0]:""} nhưng chưa đúng sao chế ngự theo sách (${nameOf(x.p.key)} cần ${CHENGU[x.p.key]}), lợi của hung mới phát huy một phần.`]));
   B.nham.forEach(x=>L.push(["warn", `<b>${esc(x.p.raw)}</b> ${nameOf(x.p.key)}: ${!x.nx ? "nằm ở cuối dãy – hung ở cuối là cấm kỵ, không kích được lợi." : isBad(x.nx.key) ? `đứng trước hung tinh ${esc(x.nx.raw)} ${nameOf(x.nx.key)} – hung nối hung, kích nhầm mặt xấu.` : `đứng trước Phục Vị ${esc(x.nx.raw)} – mặt hung bị kéo dài.`}${x.r?" (có tổ hợp chế ngự ở chỗ khác trong dãy)":""}`]));
-  if (B.b && B.g && !B.nham.length) L.push(["ok","Mọi hung tinh đều có cát tinh đứng ngay sau: đúng tinh thần sách – cát và hung đi với nhau để kích cái lợi của hung."]);
+  if (B.b && B.g && !B.nham.length && !B.semi.length) L.push(["ok","Mọi hung tinh đều có đúng cát tinh chế ngự đứng sau: đúng tinh thần sách – cát và hung đi với nhau để kích cái lợi của hung."]);
   return h + `<ul class="notes">${L.map(([c,t])=>`<li class="${c}">${t}</li>`).join("")}</ul>`;
 }
 function balanceKH(P){
   const B = balanceAnalyze(P), L = [];
   if (!B.b) L.push("Số toàn năng lượng tốt nhưng thiếu cân bằng – như dùng thuốc bổ quá liều, về lâu dài dễ mệt mỏi, trì trệ.");
-  else if (!B.nham.length) L.push("Năng lượng tốt và năng lượng mạnh mẽ trong số được phối hợp đúng: phần mạnh mẽ được phần tốt dẫn dắt, tạo thêm cơ hội và nguồn thu.");
+  else if (!B.nham.length && !B.semi.length) L.push("Năng lượng tốt và năng lượng mạnh mẽ trong số được phối hợp đúng: phần mạnh mẽ được phần tốt dẫn dắt, tạo thêm cơ hội và nguồn thu.");
+  else if (!B.nham.length) L.push("Năng lượng mạnh mẽ trong số đã có năng lượng tốt đi kèm nhưng chưa thật đúng cách, lợi ích mới phát huy một phần.");
   else L.push("Một số năng lượng mạnh mẽ trong số chưa được dẫn dắt đúng chỗ, dễ bộc lộ mặt chưa tốt.");
   B.kich.forEach(x=>{ const t={TM:"Có tố chất dám làm, đầu tư được định hướng tốt.",NQ:"Trí tuệ, ý tưởng được biến thành cơ hội và tiền bạc.",HH:"Tài ăn nói trở thành lợi thế kiếm tiền.",LS:"Khả năng giao tế mang lại nhân duyên và tài lộc."}[x.p.key]; if (t) L.push(t); });
   return ul(uniqArr(L));
@@ -4326,9 +4332,219 @@ function balanceScore(P){
   const B = balanceAnalyze(P);
   let sc = 0;
   if (!B.b && P.length>=3) sc -= 10;
-  sc += 6*Math.min(2, B.kich.filter(x=>x.ok).length) + 2*Math.min(2, B.kich.filter(x=>!x.ok).length);
+  sc += 6*Math.min(2, B.kich.filter(x=>x.ok).length) + 2*Math.min(2, B.kich.filter(x=>!x.ok).length) + 1*Math.min(2, B.semi.length);
   sc -= 6*B.nham.length;
   return {sc, B};
+}
+</script>
+
+<script>
+/* ================= PHẦN 15: TAM SỐ THÀNH TƯỢNG, MẬT MÃ TỪ TRƯỜNG, TÀI LIỆU MẬT (chương 4 sách) ================= */
+/* t: luận chính theo sách · tot: biểu hiện khi dãy hài hòa (hung được chế ngự) · xau: khi chưa hài hòa */
+const TAMSO = {
+ "TY>TM":{t:"Có tiền là sẵn sàng đầu tư (mở cửa hàng…); về tình cảm yêu mãnh liệt, sẵn sàng hy sinh tất cả nhưng thiếu kế hoạch, thiếu tự chủ. Tài chính dễ hoang phí; tham vọng lớn, mục tiêu rõ.",tot:"Đầu tư có định hướng, phấn đấu không ngừng.",xau:"Tình cảm dễ đổ vỡ khi có mâu thuẫn vì tính háo thắng không chịu cúi đầu, dễ có người thứ ba; tiền tiêu không tiết chế."},
+ "TY>SK":{t:"Có tiền thì vui, có tiền thì quý nhân đến, hào phóng tiêu cho người thân và bạn bè; hài lòng với thu nhập, không quá giữ tiền.",tot:"Tình yêu nhiều niềm vui, độc thân dễ gặp người phù hợp, hôn nhân yên bình, ít sóng gió, có mâu thuẫn thì nhường nhịn bao dung.",xau:"Thích cảm giác yêu đương hơn là yêu một người cụ thể; tiền tiêu cho quan hệ, hưởng thụ."},
+ "TY>HH":{t:"Có tiền cũng dễ gặp tiểu nhân; hay oán thán về tiền bạc, tình cảm; tiêu vào việc hoang phí, vô bổ; không hài lòng với thu nhập, luôn muốn nhiều hơn, nói nhiều về tiền.",tot:"Hợp nghề giáo dục, dùng lời nói thuyết phục.",xau:"Tình cảm khó hòa hợp, hay cãi vã vì lời nói cứng nhắc, muốn thắng trong tranh cãi; sau khi có tiền dễ nói lời làm tổn thương người khác."},
+ "TY>NQ":{t:"Khi có tiền thì nhiều ý tưởng, kế hoạch nhưng tiền dễ tiêu tán trong chớp mắt vì biến động; tình cảm lãng mạn nhưng hoài nghi, dễ \"đứng núi này trông núi nọ\" – yếu tố phá hoại mạnh trong tình yêu.",tot:"Nếu được điều chỉnh (VD Ngũ Quỷ được Thiên Y kèm cặp), tài hoa và sự lĩnh ngộ phát huy theo hướng tích cực.",xau:"Hao tài vì suy nghĩ không thực tế; tình cảm bất an."},
+ "TY>DN":{t:"Có quan niệm quản lý tài chính tốt, tiêu tiền lý trí, có tư duy ông chủ, có tiền thì đầu tư vào công việc; biết duy trì quan hệ khéo léo, cân bằng; thường là nhân vật chính diện.",tot:"Giữ được tiền nhưng không keo kiệt; công việc tốt sinh tài lộc.",xau:"Trong dãy toàn cát, nội quẻ trống rỗng: tiền đầu tư vào công việc dễ bế tắc, luẩn quẩn (chuyện anh Long trong sách)."},
+ "TY>LS":{t:"Tiền dùng cho gia đình, phụ nữ, nhà cửa, cái đẹp hoặc để đầu tư sinh lời; Lục Sát hiểu biến thông giúp tiền lại sinh tiền, tiêu dùng tỉ mỉ, biết thắt lưng buộc bụng.",tot:"Hiểu rõ cách làm tiền sinh tiền, tìm cơ hội phát triển tài chính.",xau:"Tình cảm rất mẫn cảm, đố kỵ cao, không chấp nhận chút thiếu sót, tổn thương lâu hồi phục; dễ vì người khác giới mà hao tài."},
+ "TY>TY":{t:"Dòng chảy tài lộc liên kết, lợi này kéo lợi khác; có hình ảnh kết hôn.",tot:"Rất lý tưởng cho người có mệnh lý vượng tài.",xau:"Hai tổ Thiên Y trong dãy quá vượng dễ có hai mối tình, hai cuộc hôn nhân."},
+ "SK>TY":{t:"Quý nhân mang cơ hội tài chính, kinh doanh dễ được quý nhân hỗ trợ tiền bạc; quý nhân trợ duyên, có hình ảnh kết hôn.",tot:"Kết hợp thêm từ trường khác để có động lực thì phát huy tối đa.",xau:"Sinh Khí dễ lười, thiếu chí tiến thủ – thiếu yếu tố cân bằng thì chủ nhân không đủ năng lực, chí cầu tiến."},
+ "SK>DN":{t:"Diên Niên kích thích Sinh Khí: EQ cao, quản lý quan hệ giỏi, biết tập hợp nhân mạch; dễ thành người đứng đầu (quản lý, giám đốc); đặc biệt thuận lợi thăng chức, học hành tốt.",tot:"Công cụ mạnh giúp tiến lên trong quan trường lẫn thương trường.",xau:"Áp lực công việc tích tụ nếu Diên Niên quá mạnh."},
+ "SK>TM":{t:"Giúp bạn bè vô điều kiện nên hao tài; dám đầu tư, hưởng thụ, lười, thiếu kế hoạch, không chịu thua; dễ nghe lời bạn đi đầu tư; đời nhiều thăng trầm, thành quả dễ bị tiêu hao.",tot:"Trong dãy hoàn hảo đại diện mặt vui vẻ, lạc quan và thành công lớn; khó bị đánh bại, ngã lại đứng dậy.",xau:"Một trong những tổ hợp lười nhác nhất, chỉ hăng say khi có hứng thú."},
+ "SK>HH":{t:"Hay cằn nhằn, than vãn với người thân, bạn bè; nói ra điều bất lợi cho mình vì muốn giành phần thắng – \"họa từ miệng\", biến quý nhân thành tiểu nhân; tiểu nhân thường là người gần gũi.",tot:"Dám nói với cả người lạ, rất hợp bán hàng – \"cá gặp nước\".",xau:"Tiểu Sinh Khí – Đại Họa Hại (VD 289) dễ chán nản, không thấy niềm vui."},
+ "SK>NQ":{t:"Giao tiếp khéo léo, linh hoạt, xây dựng quan hệ giỏi nhưng trong lòng vẫn đề phòng, có phần \"tính toán\"; không chịu được nhàn rỗi, luôn muốn thay đổi.",tot:"Tiềm năng đột phá sự nghiệp, nhiều cơ hội và thành tựu.",xau:"Coi bạn bè như phương tiện, dễ bị phát hiện mà mất lòng."},
+ "SK>LS":{t:"Giao tiếp như hoa thêu trên gấm, hợp kinh doanh cửa hàng, thẩm mỹ, môi giới bất động sản; nhưng quá chú trọng người khác nhìn mình, dễ hiểu lầm, nghi ngờ, đố kỵ.",tot:"Khi cân bằng: tình bạn bền, tình yêu được Sinh Khí dẫn lối thành viên mãn, giao tiếp cuốn hút.",xau:"Từ bạn thành đối thủ, dễ bị bạn lừa, tổn thất tinh thần lẫn vật chất; khó bùng nổ sự nghiệp, dễ mệt mỏi."},
+ "SK>PV":{t:"Quý nhân nhiều, Sinh Khí được kéo dài.",tot:"Quý nhân bền lâu.",xau:"Quá an phận, lười."},
+ "DN>HH":{t:"Năng lượng tiêu cực mạnh: hay oán trách, than vãn về công việc, áp lực, cho rằng đồng nghiệp là tiểu nhân; cảm xúc khó ổn định, dễ phân tâm.",tot:"Phối hợp tốt thì có lợi lớn trong nghề giáo dục; chủ động hơn, tự tin hơn.",xau:"Vòng xoáy tiêu cực: công việc phiền toái, quan hệ đồng nghiệp căng thẳng."},
+ "DN>NQ":{t:"Năng lực và tài hoa đối lập: muốn thay đổi công việc dù công việc không tệ; Ngũ Quỷ càng mạnh thì kế hoạch thay đổi càng rõ, Ngũ Quỷ yếu chỉ là ý nghĩ thoáng qua.",tot:"Biến động công việc theo hướng có kế hoạch.",xau:"Tâm trạng bất định, hay mâu thuẫn với chính mình, khó bền vững."},
+ "DN>TM":{t:"Vất vả, xung động, \"đầu óc lý trí – hành vi xung động\"; cứng đầu, không giỏi nhường nhịn, biết sai vẫn cố; luôn áp lực, bận rộn, tổn hại sức khỏe; dễ mâu thuẫn trong hôn nhân.",tot:"Khi hài hòa: sức mạnh vừa cương vừa nhu (xem Tuyệt Mệnh + Diên Niên).",xau:"Nhiều trường hợp ly hôn vì không dung hòa được cố chấp và bùng nổ."},
+ "DN>SK":{t:"Một trong những tổ hợp chịu đựng khó khăn mạnh nhất; năng lực làm việc mạnh, hài lòng, phấn chấn trong công việc; trách nhiệm cao.",tot:"Đối diện khó khăn ung dung.",xau:"Áp lực ngấm ngầm tích tụ thành bệnh; rất cố chấp, khó đổi ý."},
+ "DN>TY":{t:"Diên Niên là \"nhân\", Thiên Y là \"quả\": làm việc thực tế, chuyên nghiệp, tiến bộ nhanh, dễ thành chuyên gia; kiếm tiền bằng năng lực chuyên môn.",tot:"Cân bằng thì đạt kết quả tốt mà không quá vất vả.",xau:"Diên Niên quá mạnh thì quá tải, bận rộn không dứt; quá yếu thì lười, thiếu động lực."},
+ "DN>LS":{t:"Khéo nắm bắt và kiểm soát người khác nhưng dễ bị cảm xúc, u sầu chi phối; trong lòng muốn chi phối, bên ngoài mềm mỏng; sức chịu áp lực bị giảm.",tot:"Trong đại cục tốt: tài năng, tinh tế, công việc tạo nhiều nhân duyên, khí chất thanh tao.",xau:"Bất lực trước khó khăn, dễ u sầu, trầm cảm."},
+ "NQ>DN":{t:"Trí tuệ sắc bén + kiên trì: độc lập suy nghĩ, lý tưởng lớn, bám sát mục tiêu; hợp nghiên cứu, mệnh lý, chiến lược, công nghệ thông tin; dùng trí tuệ để lãnh đạo.",tot:"Có thể tạo đột phá tài chính vượt xa tưởng tượng.",xau:"Thức khuya, sinh hoạt không điều độ, áp lực tim – não; cố chấp; dễ bỏ qua gia đình, kết hôn muộn."},
+ "NQ>SK":{t:"Thích công việc tư duy, trí tuệ; năng lượng tư duy được đẩy mạnh, xuất sắc trong nghiên cứu mệnh lý; hay xét lại kết luận, luôn cầu biến.",tot:"Cá tính mạnh, đầy trí tuệ, không ngừng khám phá.",xau:"Cuộc sống dễ biến động, tình cảm thất thường như trận gió."},
+ "NQ>TY":{t:"Tư duy sắc bén, sáng tạo, nhạy bén tài chính – \"động não là tài lộc tới\"; hợp nghiên cứu, huyền học, mệnh lý, công nghệ mạng, chiến lược, lập trình, vận chuyển hàng hóa; có thể kiếm \"ám tài\".",tot:"Thiên Y như bộ lọc cân bằng Ngũ Quỷ: phát tài nhanh; người chưa kết hôn dễ kết hôn, có duyên với người nước ngoài.",xau:"Thu nhập dễ thiếu minh bạch, tiềm ẩn rủi ro pháp lý; tim mạch, tắc mạch máu khi lớn tuổi."},
+ "NQ>TM":{t:"Tự tin quá mức, coi thường người khác, hư vinh; khi đi với Tuyệt Mệnh thì Ngũ Quỷ kiềm chế hơn, biết giữ nguyên tắc; tinh tế nắm bắt cảm xúc người khác; hay làm trợ lý, phụ tá cho lãnh đạo.",tot:"Dám làm dám thực hiện, nắm thông tin tốt là làm ngay.",xau:"Đầu tư dễ thất bại do Ngũ Quỷ che mờ tầm nhìn; tim đập nhanh, bệnh da, hen; tổ hợp năng lượng cao cần giữ sức khỏe."},
+ "NQ>LS":{t:"Đưa ý tưởng của Ngũ Quỷ lên đỉnh cao, tư duy đột phá, rất hợp nghiên cứu mệnh lý; nhưng thông minh và mẫn cảm quá mức.",tot:"Phối hợp hợp lý thì khuyết điểm giảm, ưu điểm phát huy.",xau:"Dễ rơi vào tư duy tiêu cực, suy sụp, trầm cảm, muốn trốn tránh (sách gặp nhiều ca trầm cảm có tổ hợp này)."},
+ "NQ>HH":{t:"Phản ứng nhanh, giảo hoạt, giỏi biện luận, cao thủ bán hàng; nói sắc bén như kiếm kề cổ, cứng đầu, cần thể diện, hay phóng đại.",tot:"Có Thiên Y phía sau thì sáng tạo, dẫn dắt tốt, lời nói được tín nhiệm – \"diệu ngữ liên châu\".",xau:"Lời nói chỉ nên nghe không nên tin; ảnh hưởng máu và sức khỏe."},
+ "NQ>NQ":{t:"Từ trường Ngũ Quỷ được khuếch đại: ông chủ rất sắc sảo nhưng dễ bỏ dở, đầu tư thất bại; nhân viên hay đi công tác, đổi vị trí; tài vận bạo phát – \"đỉnh phát của hung tinh\".",tot:"Cần nội quái kiềm chế: thành ông chủ tài năng, thông minh bất bại.",xau:"Thức khuya, tim – não – huyết quản; hành vi kỳ lạ khó hiểu; Ngũ Quỷ ở đuôi đặc biệt mạnh, tiêu cực về tài chính."},
+ "HH>TY":{t:"May mắn về tiền tài nhờ ăn nói: hợp bán hàng, diễn thuyết, ẩm thực, giải trí; nghề có tính bất ngờ (tài xế, y tế, việc trên cao). Họa Hại là nguồn gốc giàu có, Thiên Y là sung túc.",tot:"Lời nói thúc đẩy giao dịch tự nhiên, thuyết phục.",xau:"Mềm lòng, dễ bị thuyết phục."},
+ "HH>SK":{t:"Nhu cầu trò chuyện mãnh liệt, nói không dừng; có bạn bè, quý nhân hỗ trợ.",tot:"Dẫn dắt đúng thành người ăn nói xuất sắc nhất.",xau:"Nói nhiều gây phản cảm, cứng đầu dễ tranh cãi."},
+ "HH>TM":{t:"Cương trực, lời nói sắc bén, nhanh gọn, nhắm thẳng mục tiêu; dễ tin người, mềm lòng nên bị tiểu nhân lợi dụng mà tổn thất tài chính; Tuyệt Mệnh kích thêm xung đột.",tot:"Phía sau có tổ hợp tích cực thì sự tin người thành khả năng nắm bắt thông tin, cơ hội.",xau:"Tranh cãi không hồi kết, nói năng xung động làm tổn thương người khác; cẩn thận sự cố giao thông."},
+ "HH>DN":{t:"Thẳng như \"ruột ngựa\", lời sắc bén, có lý thì không chịu thua; hợp nghề dùng ăn nói để phát tài, lý luận theo nguyên tắc.",tot:"Gặp người hiểu, lời thẳng thành lời vàng ý ngọc.",xau:"Dễ gây tranh cãi, tổn thương người khác; cột sống thắt lưng, cột sống cổ."},
+ "HH>LS":{t:"Hay hối tiếc vì lời nói; vì thể diện mà chịu mất tiền, ngại đòi lại; \"khẩu xà tâm phật\" – lòng tốt bị hiểu lầm, càng thêm u sầu; can hỏa vượng, dạ dày – ruột.",tot:"Khi tâm huyệt năng lượng được chuyển hóa: thành cao thủ thu phục nhân tâm.",xau:"Cuộc sống nặng nề, nhiều phiền muộn, gặp người không tử tế."},
+ "HH>NQ":{t:"Nói nhiều, luôn có lý do phản bác, chất vấn sắc sảo.",tot:"Cấu trúc hài hòa: ăn nói thông minh, khôn khéo, bậc thầy diễn thuyết, \"xuất khẩu thành kim\", giàu có và được kính nể.",xau:"Thắng tranh luận mà mất lòng tin; với khách kiểu này đừng cố thuyết phục."},
+ "HH>PV":{t:"Tài ăn nói khéo, dẫn dắt câu chuyện; trong gia đình hay tranh cãi chuyện nhỏ, rất trọng mặt mũi, không chịu nhường (đuôi 988, 899, 17, 711… ở nữ).",tot:"Trong dãy tốt: năng lượng bảo vệ chủ được nâng cấp, ăn nói ngày càng sắc bén.",xau:"Phá hỏng quan hệ gia đình, người xung quanh xa cách."},
+ "TM>TY":{t:"Tuyệt Mệnh là trả giá, Thiên Y là thu hoạch: dốc sức thì có thành quả – di chuyển có thu nhập, đầu tư sinh lời, theo đuổi tình yêu thì đạt, hành động quyết liệt gặp quý nhân. Lý tưởng cho người khởi nghiệp.",tot:"Thiên Y cân bằng sự liều lĩnh, quyết định đầu tư sắc bén – \"Tuyệt Mệnh Thiên Y biến thành cát\".",xau:"Thiếu kế hoạch dài hạn, chi tiết nhỏ xử lý chưa tốt, tính khí bộc phát."},
+ "TM>DN":{t:"Sức mạnh kiếm tiền mạnh, coi trọng tài sản; đầu tư khôn ngoan, có tiền là mua nhà; độc lập, chịu được cô đơn; tận lực cống hiến, dễ được thăng tiến.",tot:"Nội quái hài hòa: \"hổ cưỡi gió, rồng trấn thiên\" – sự nghiệp vươn cao, gia đình thuận hòa, kinh doanh chiến lược, tài lộc chảy về.",xau:"Năng lực lớn thành gánh nặng nợ nần, giỏi mà không giữ được tài; phụ nữ đã ly hôn dùng lâu dễ bất hòa, cô đơn (219, 912, 784, 487, 873, 378…)."},
+ "TM>SK":{t:"Lưỡng cực, đột phá mạnh, hợp khởi nghiệp, kinh doanh; lực hành động nhanh và mạnh nhất, tầm nhìn xa.",tot:"Có tổ hợp tốt hỗ trợ thì công sức được đền đáp, sự nghiệp ổn định.",xau:"Tiêu tiền không tiết chế, tính khí thất thường, thiếu phương hướng, dễ rơi \"hố sâu tài chính\"; vợ chồng dễ mâu thuẫn."},
+ "TM>HH":{t:"Dám nói dám làm nhưng quá cứng rắn, nhiều tiểu nhân; \"cái gì cũng nói, cái gì cũng ăn\"; tiền vẫn khó giữ, chi tiêu không ổn định.",tot:"Trong một số cách cục, Tuyệt Mệnh – Họa Hại khiến tài vận bạo phát.",xau:"Họa Hại che khuất tầm nhìn đầu tư, dễ mất cơ hội; dễ bị lợi dụng lòng tin; cẩn thận giao thông."},
+ "TM>LS":{t:"Lo lắng, bất ổn: tiêu tiền xung động rồi u sầu, hối hận; lúc bình tĩnh che giấu được, lúc bị kích động thì bùng phát mạnh; Lục Sát giúp linh hoạt tận dụng cơ hội kiếm lời.",tot:"Nội quái hài hòa: biến vội vã thành hành động khôn ngoan, dứt khoát có cơ sở.",xau:"Đầu tư thất bại, nợ nần, xung đột, cảm giác trống rỗng; dễ có đào hoa."},
+ "TM>NQ":{t:"Kịch tính, biến động: tiêu tiền rất nhanh, tình cảm không ổn định, dễ chia tay; đầu tư dễ thất bại do Ngũ Quỷ che mờ tầm nhìn; người dạ tâm, tham vọng lớn.",tot:"Dãy hội tụ tâm huyệt năng lượng: đầu tư thành nghệ thuật, tiền vào như nước, nhất là khi ở đuôi; tình cảm kiên định.",xau:"Ở số đuôi dễ nợ nần, tiền tiêu tan không rõ lý do; gan, mật, thận, tim mạch đột ngột."},
+ "TM>TM":{t:"Cẩu thả, kích động, quá khích, dễ cực đoan, dễ phá tài; không được chơi cờ bạc.",tot:"Quả đoán, nắm cơ hội nhanh.",xau:"Phá tài, kiện tụng."},
+ "LS>TY":{t:"Lục Sát là nguyên nhân, Thiên Y là kết quả: tỉ mỉ, khôn khéo tạo ra tài lộc – hợp dịch vụ, chăm sóc sắc đẹp, kinh doanh phục vụ khách hàng; đào hoa dễ dẫn đến kết hôn.",tot:"Đào hoa tưởng mục nát cuối cùng thành hôn nhân chính đáng, gia đình ấm êm.",xau:"Dễ ỷ lại vào cảm xúc."},
+ "LS>DN":{t:"Trách nhiệm + tỉ mỉ: hay mở công ty, cửa hàng, ngành phục vụ, thẩm mỹ, chăm sóc nữ giới; tổ chức quản lý khéo, sáng suốt khó bị lừa, rất chú trọng gia đình. \"Diên Niên chế Lục Sát\".",tot:"Giữ gìn hạnh phúc gia đình bền vững.",xau:"Dễ bị sức hút đào hoa ảnh hưởng."},
+ "LS>TM":{t:"Một trong những tổ hợp tính khí phức tạp, khó điều hòa nhất: thiếu kiên nhẫn, mất kiểm soát, cảm xúc chi phối hành vi; dễ vướng tình cảm ngoài luồng, phá tài.",tot:"Có phối hợp từ trường tốt mới duy trì được tình cảm và sự nghiệp.",xau:"Nhiều kết cục bi thảm, đặc biệt ly hôn."},
+ "LS>SK":{t:"Giao tiếp tốt, chú trọng ngoại hình, thanh lịch, quyến rũ nhưng bên trong cô đơn, mệt mỏi; tinh tế, khó bị lừa; đào hoa mạnh với người chưa kết hôn.",tot:"Điều chỉnh hài hòa thì xây dựng quan hệ tốt, tạo cơ hội tài chính.",xau:"Đi kèm Tuyệt Mệnh / Ngũ Quỷ dễ cuốn vào đào hoa phiền muộn."},
+ "LS>NQ":{t:"Mâu thuẫn sâu sắc: thấu hiểu người khác nhưng sống trong thế giới riêng, hay suy tư; sự nghiệp thành công rồi dễ trắng tay, sai lầm lặp lại; nhạy với thông tin tài chính nhưng không giỏi tích lũy.",tot:"Biết điều chỉnh thì phát huy sự nhạy bén.",xau:"Khốn khổ vì tình, không giữ được tình cảm bền; đuôi 618 dễ đào hoa xấu, tình tay ba."},
+ "LS>PV":{t:"Do dự, thiếu quyết đoán, đào hoa kéo dài; tổ hợp \"sợ khó khăn\" rõ nhất – từ chối cơ hội mới, chỉ giao tiếp với người rất thân.",tot:"Duy trì ổn định.",xau:"Bận rộn mà cuối cùng trống rỗng; tình cảm duy trì mà không vui vẻ."}
+};
+/* Dịch học của một số cặp (sách: sự khác nhau 13/31, 68/86, 16/61, 36/63, 12/21) */
+const PQUE = {
+ "13":"Quẻ Thiên Hỏa Đồng Nhân – đồng tâm đồng đức: chú trọng sung túc tinh thần, hợp tác, đoàn kết; tình cảm ổn định, hợp lý; chú ý đầu óc, thần kinh, hô hấp.",
+ "31":"Quẻ Hỏa Thiên Đại Hữu – thu hoạch dồi dào: chú trọng sung túc vật chất; thành tựu lớn nhưng \"vật cực tất phản\", không nên tự mãn; nữ nhiều lựa chọn tình cảm; chú ý đầu, mắt, ngực.",
+ "68":"Lấy \"hòa làm quý\" mà sinh tài, tích tiểu thành đại, tài phú đến nhờ nhân đức, hợp tác cộng đồng; tính hòa nhã, trọng tình cảm; quản lý nhân tính hóa (quẻ Thủy Địa Tỷ).",
+ "86":"\"Tài đại khí thô\", thiên về ám tài đại tài; tài đến từ lựa chọn sáng suốt, tranh đấu cạnh tranh; giữ chữ tín, quyết liệt; quản lý quy phạm, kỷ luật (quẻ Địa Thủy Sư).",
+ "16":"Quẻ Thiên Thủy Tụng – tranh chấp: vợ chồng dễ tranh cãi, vận không thuận, dễ kiện tụng; \"sát thủ tình cảm ẩn hình\" khi ở đuôi; nên lùi một bước, giữ hòa khí.",
+ "61":"Quẻ Thủy Thiên Nhu – chờ đợi: vợ chồng có nhu cầu cả vật chất lẫn tinh thần, không thỏa mãn dễ có người thứ ba; không nên mạo hiểm tiến vội.",
+ "36":"Quẻ Hỏa Thủy Vị Tế – khởi đầu chưa ổn, hỗn độn; vận khí chưa thông nhưng kiên nhẫn, chọn đúng thời điểm thì hanh thông; tình cảm dễ bất ổn.",
+ "63":"Quẻ Thủy Hỏa Ký Tế – đã thành: thành công rồi phải chuẩn bị cho suy thoái; trẻ huy hoàng, về già dễ cô đơn; tình cảm đừng quên lý tưởng ban đầu.",
+ "12":"Quẻ Thiên Trạch Lý – đi lại, làm việc, tiền chảy đi; xung động nhưng giữ quy tắc, lễ nghĩa, cẩn thận mà quả đoán; dễ tiêu tiền để giải quyết vấn đề; kết quả đa phần đạt mong muốn.",
+ "21":"Quẻ Trạch Thiên Quải – có tiền thì phải tiêu, quyết đoán; dễ độc đoán, không nghe khuyên, áp đặt; dễ kiện tụng vì không phục ai; kết quả thường không như mong đợi."
+};
+/* Hung tinh hợp nghề (Hung tinh – bí mật tuyệt đỉnh) */
+const HUNGNGHE = {
+ HH:{kw:["giang su","giao vien","giang vien","thay giao","co giao","tu si","phat giao","dao giao","menh ly","phong thuy","dien gia","dien thuyet","dam phan","ban hang","mc","tu van","luat su"],txt:"Họa Hại đặc biệt có lợi cho giảng sư, giáo viên, người theo Phật giáo, Đạo giáo, mệnh lý, diễn thuyết, đàm phán, giao tiếp – tài ăn nói thành lợi thế."},
+ NQ:{kw:["phong thuy","menh ly","bac si","y ta","dieu duong","luat su","tam linh","nghien cuu","chien luoc","lap trinh","it","cong nghe"],txt:"Ngũ Quỷ rất hợp người làm phong thủy, mệnh lý, bác sĩ, luật sư – Hỏa chủ thông linh, trí tuệ, nhạy bén với biến động."},
+ LS:{kw:["nha hang","quan bar","bar","karaoke","giai tri","am thuc","quan an","ruou","tham my","lam dep","spa","dich vu","khach san"],txt:"Lục Sát là ưu thế cho người làm nhà hàng, quán bar, giải trí, ăn uống, thẩm mỹ, dịch vụ xã giao – đào hoa thành khả năng thu hút khách."},
+ TM:{kw:["cong an","canh sat","quan doi","bo doi","quan nhan","cong chuc","dau tu","bat dong san","chung khoan","tai chinh","kiem sat","luat"],txt:"Tuyệt Mệnh đặc biệt tốt cho cảnh sát, quân nhân, công chức nhà nước, nhà đầu tư bất động sản, chứng khoán – sự táo bạo thành tài sinh."}
+};
+const HUNGNGHE_BAD = {HH:"ngành cần sự kín đáo, ít va chạm lời nói",NQ:"kinh doanh truyền thống cần ổn định",LS:"tài chính, quản lý nghiêm túc cần kỷ luật",TM:"công việc cần giữ tiền, ổn định"};
+function hungNghe(P, job){
+  const u = " "+unaccent(job||"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ")+" ";
+  const keys = [...new Set(P.filter(p=>isBad(p.key)).map(p=>p.key))];
+  return keys.map(k=>({k, hop: !!(job && HUNGNGHE[k].kw.some(w=>u.includes(" "+w+" "))), txt: HUNGNGHE[k].txt}));
+}
+/* Mật mã từ trường + tài liệu mật */
+const MMTT_SUB = [
+ {n:"Từ trường cơ hội",l:["13","31","153","351","68","658","49","94","459","954","72","257","752"],c:"ok",t:"Dễ thu hút đào hoa (đã hay chưa kết hôn); kiếm tiền dễ hơn từ lĩnh vực đang làm."},
+ {n:"Từ trường sự nghiệp",l:["19","91","87","78","159","951","199","911","857","758","877","788"],c:"ok",t:"Thành tựu lớn trong sự nghiệp, làm việc xuất sắc; người không đi làm thì bận rộn, muốn kiểm soát mọi việc. Nữ dễ quá cường thế ảnh hưởng hôn nhân; cần hóa giải áp lực kẻo tích thành bệnh."},
+ {n:"Tổ hợp phá tài (tài liệu)",l:["1029","6092","4081","70365","25190","6721","3196","8321","8733","1208"],c:"warn",t:"Tổ hợp chữ số phá tài."},
+ {n:"Đầu tư thất bại",l:["102","1052","609","6059"],c:"warn",t:"Tuyệt Mệnh xen 0 / 5: đầu tư dễ thất bại."},
+ {n:"Tổ hợp lừa tiền",l:["10722","4068","2081","9036","1047","7063","3811","8031","7096","9074"],c:"warn",t:"Dễ bị lừa tiền."},
+ {n:"Thiên Y + 0",l:["207","702","409","904","608","806","103","301"],c:"warn",t:"Mua nhà dễ rơi vào nợ nần; cho mượn tiền khó đòi lại; đầu tư dễ bị lừa."},
+ {n:"Họa Hại tăng cường (bệnh tật)",l:["171","1071","1711"],c:"warn",t:"Bệnh hô hấp, khí quản, khoang miệng, bạch huyết, tuyến giáp, miễn dịch."},
+ {n:"Đại Diên Niên biến Tiểu Diên Niên",l:["9162","1926","1962","9126","7826","8726","7862","8762"],c:"",t:"Nhiệt tình, đam mê công việc giảm dần; trong dãy quý cát thì nhờ quan hệ mà công việc nhàn mà tốt."}
+];
+const MMTT_TAIL_NU = {l:["103","301","608","806","388","833","618","816"],t:"Đuôi số của nữ giới: tình cảm nhiều nguy cơ biến động – 103, 608 dễ động lòng thầm kín, quan hệ ngoài luồng mà người bạn đời khó nhận ra."};
+const MMTT_SEQ = [
+ {n:"Từ trường đầu tư",seq:[["TM","TY"],["TY","TM"],["TM","DN"]],t:{"TM>TY":"đầu tư mang lại lợi nhuận","TY>TM":"có tiền nên đầu tư để sinh lời","TM>DN":"đầu tư vào quản lý tài chính, nhà đất"}},
+ {n:"Từ trường hôn nhân",seq:[["SK","TY"],["LS","TY"],["NQ","TY"],["TY","TY"]],t:{"SK>TY":"quý nhân trợ duyên, hạnh phúc","LS>TY":"đào hoa mạnh, dễ dẫn đến kết hôn","NQ>TY":"tình duyên với người nước ngoài","TY>TY":"có hình ảnh kết hôn"}},
+ {n:"Từ trường quan vận",seq:[["SK","DN"],["DN","NQ"],["TY","DN"]],t:{"SK>DN":"hỗ trợ thăng quan tiến chức","DN>NQ":"công việc có biến động, đổi vị trí","TY>DN":"có tiền thì đầu tư, tư duy ông chủ"}},
+ {n:"Từ trường học hành",seq:[["SK","DN"],["NQ","DN"]],t:{"SK>DN":"học tốt, nhân mạch tốt","NQ>DN":"đầu óc thông minh, học nhanh"}},
+ {n:"Từ trường tiêu tiền",seq:[["TY","SK"],["TY","LS"],["TY","TM"],["TY","DN"]],t:{"TY>SK":"tiêu cho quan hệ, hưởng thụ","TY>LS":"tiêu cho gia đình, phụ nữ","TY>TM":"đầu tư, mở cửa hàng","TY>DN":"hiểu biết tài chính, quản lý"}},
+ {n:"Thiên đào hoa",seq:[["LS","NQ"],["LS","HH"],["LS","PV"]],t:{"LS>NQ":"tình cảm nhiều biến động","LS>HH":"tình cảm nhiều tranh chấp","LS>PV":"tình cảm duy trì mà không vui"}},
+ {n:"Từ trường mối quan hệ",seq:[["SK","TY"],["SK","DN"],["SK","TM"],["SK","PV"]],t:{"SK>TY":"quý nhân đem đến tài vận","SK>DN":"quý nhân giúp thăng tiến","SK>TM":"quý nhân hỗ trợ tiêu tiền, đầu tư","SK>PV":"quý nhân nhiều"}}
+];
+const BOMNO = {
+ TY:"Tổ hợp \"bom nổ\" Thiên Y (13333, 31111…): có tiền nhưng không thể cực phát – cực phát thì tiền bị \"Ly Hỏa\" đốt sạch; huyết áp, xuất huyết não. Điều kiện dùng: mệnh có đại tài, cơ thể khỏe, lương thiện, thích kết giao, nhân hậu.",
+ DN:"Tổ hợp \"bom nổ\" Diên Niên (19999, 91111…): nghiện công việc, nguyên tắc nghiêm khắc, tằn tiện; áp lực cực lớn, mất ngủ, rụng tóc, đau khớp cổ, EQ thấp. Điều kiện dùng: tiên thiên có Diên Niên, tự chủ, biết buông bỏ, linh hoạt.",
+ NQ:"Tổ hợp \"bom nổ\" Ngũ Quỷ (18888, 81111…), nhất là ở 5 số cuối: biến động lớn – tai nạn, phẫu thuật, chuyển nhà, ly hôn, làm ăn thất bại; tình cảm thăng trầm. Chỉ hợp người tu Phật, tu Đạo.",
+ LS:"Tổ hợp \"bom nổ\" Lục Sát (16666, 61111…): cầu toàn cực đoan, rất mẫn cảm, chia tay ly hôn dễ xảy ra, duyên khác giới cực mạnh, tính cách dễ biến. Chỉ hợp người kinh doanh giải trí đêm quy mô lớn."
+};
+/* 0 / 5 trước – giữa – sau theo từng sao (153/103/135, 154/104/145/140, 159/109/195/190, 157/107/175/170, 856/806/865/860) */
+const ZF = {
+ TY:{mid5:"Tình cảm, tài lộc hiện rõ, dễ thấy, càng kiếm được nhiều, duy trì lâu.",mid0:"Tình cảm ẩn giấu, dễ ngoại tình, tay ba; tài phú tiềm ẩn nhưng nguy cơ bị lừa, dính pháp luật.",end5:"Tình yêu giữ được nồng cháy; tài phú ngày càng thịnh vượng.",end0:"Tình cảm đã không còn; tài sản dần cạn kiệt."},
+ SK:{mid5:"Quý nhân hiện rõ, biết ai là người giúp.",mid0:"Quý nhân ẩn mình, dễ gặp tiểu nhân quấy phá.",end5:"Quý nhân ngày càng nhiều.",end0:"Không có quý nhân hoặc có rồi cũng mất."},
+ DN:{mid5:"Năng lực thể hiện rõ, môi trường không đủ thì dứt khoát rời đi.",mid0:"Năng lực tiềm ẩn, khó phát huy.",end5:"Năng lực ngày càng phát triển, mạnh và rõ.",end0:"Năng lực không phát huy được."},
+ HH:{mid5:"Bệnh tật thể hiện ra ngoài, hay mắc nhưng không nguy hiểm tính mạng.",mid0:"Bệnh tiềm ẩn, khó thấy, khi bộc phát rất nghiêm trọng.",end5:"Bệnh ngày càng nặng, khó hồi phục.",end0:"Bệnh ẩn giấu, khó nhận biết, nhiều rủi ro."}
+};
+function mmttAnalyze(s, P, o){
+  o = o || {};
+  const K = P.map(p=>p.key), out = [];
+  const add = (n,c,t,h) => out.push({n,c,t,h:h||""});
+  MMTT_SUB.forEach(m=>{ const h=[...new Set(m.l.filter(x=>s.includes(x)))]; if (h.length) add(m.n, m.c, m.t, h.join(", ")); });
+  if (o.gender==="nu"){ const h = MMTT_TAIL_NU.l.filter(x=>s.endsWith(x)); if (h.length) add("Đuôi số nữ dễ sóng gió hôn nhân","warn",MMTT_TAIL_NU.t,h.join(", ")); }
+  MMTT_SEQ.forEach(m=>{ const hits=[]; m.seq.forEach(q=>{ for (let i=0;i+1<K.length;i++) if (K[i]===q[0]&&K[i+1]===q[1]) hits.push(`${P[i].raw}→${P[i+1].raw}: ${m.t[q.join(">")]}`); }); if (hits.length) add(m.n, /đào hoa/i.test(m.n)?"warn":"ok", uniqArr(hits).join("; ")+"."); });
+  // 0/5 trước – giữa – sau
+  P.forEach((p,i)=>{
+    const Z = ZF[p.key]; if (!Z) return;
+    if (p.fives && Z.mid5) add(`${nameOf(p.key)} có 5 ở giữa`, isBad(p.key)?"warn":"ok", Z.mid5, p.raw);
+    if (p.zeros && Z.mid0) add(`${nameOf(p.key)} có 0 ở giữa`, "warn", Z.mid0, p.raw);
+    const nx = s.charAt(s.indexOf(p.raw)+p.raw.length);
+    if (i===P.length-1 && R_TRAIL(s,p)==="5" && Z.end5) add(`${nameOf(p.key)} có 5 phía sau`, isBad(p.key)?"warn":"ok", Z.end5, p.raw+"5");
+    if (i===P.length-1 && R_TRAIL(s,p)==="0" && Z.end0) add(`${nameOf(p.key)} có 0 phía sau`, "warn", Z.end0, p.raw+"0");
+  });
+  // bom nổ
+  [["TY",/(13|31)(3{3,}|1{3,})/],["DN",/(19|91)(9{3,}|1{3,})/],["NQ",/(18|81)(8{3,}|1{3,})/],["LS",/(16|61)(6{3,}|1{3,})/]].forEach(([k,re])=>{ const m=s.match(re); if (m) add("Số lặp \"bom nổ\"","warn",BOMNO[k],m[0]); });
+  // tài liệu mật – vị trí
+  if (o.phone && s.length>=5 && s.charAt(s.length-5)==="5") add("Số 5 ở vị trí thứ năm từ dưới lên","warn","Tài liệu: dễ xảy ra tranh chấp kiện tụng hoặc tai họa liên quan máu chảy.", s.slice(-5));
+  if (o.phone && /0$/.test(s)) add("Số đuôi là 0 (tài liệu mật)","warn","Tài liệu ghi: số đuôi 0 dùng trên 3 năm dễ \"tứ đại đều không\"; tài liệu mật còn cảnh báo gia tộc dễ có người mất bất thường dưới 60 tuổi.", s.slice(-1));
+  return out;
+}
+function R_TRAIL(s, p){ const i = s.lastIndexOf(p.raw); return i>=0 ? (s.slice(i+p.raw.length).match(/^[05]/)||[""])[0] : ""; }
+
+/* Mục 4 SĐT: kết hợp các cặp liền nhau – tam số thành tượng */
+function tamsoHTML(P, compact){
+  const K = P.map(p=>p.key);
+  const rows = [];
+  for (let i=0;i<P.length-1;i++){
+    const key = K[i]+">"+K[i+1], T = TAMSO[key], c = C[key];
+    const tri = P[i].raw + P[i+1].raw.slice(1);
+    const hasBad = isBad(K[i]) || isBad(K[i+1]);
+    const harm = !hasBad || [i,i+1].every(j=>!isBad(K[j]) || hungResolved(K,j)>0);
+    let h = `<div class="combo"><div class="cc">${esc(tri)}</div><div>${starTag(K[i])} + ${starTag(K[i+1])}`;
+    if (c) h += `<br><b>Tóm tắt:</b> ${c[0]}`;
+    if (T){
+      h += `<br><b>Tam số thành tượng:</b> ${T.t}`;
+      if (!compact){
+        if (T.tot) h += `<br><span class="${harm?"ok":""}">• Khi dãy hài hòa: ${T.tot}</span>`;
+        if (T.xau) h += `<br><span class="${harm?"":"warn"}">• Khi chưa hài hòa: ${T.xau}</span>`;
+        h += `<br><span class="small">Số này: ${harm ? "hung tinh trong tổ hợp đã được chế ngự / tổ hợp toàn cát – nghiêng về biểu hiện hài hòa." : "hung tinh trong tổ hợp chưa được chế ngự – dễ biểu hiện mặt chưa hài hòa."}</span>`;
+      }
+    }
+    rows.push(h + `</div></div>`);
+  }
+  return rows.join("") || "<p>Chỉ có một cặp.</p>";
+}
+function mmttHTML(list){
+  if (!list.length) return `<p class="small">Không có tổ hợp nào thuộc các mật mã từ trường đặc biệt trong sách.</p>`;
+  return `<ul class="notes">${list.map(x=>`<li class="${x.c}"><b>${x.n}</b>${x.h?` (${esc(x.h)})`:""}: ${x.t}</li>`).join("")}</ul>`;
+}
+function hungNgheHTML(P, job){
+  const L = hungNghe(P, job); if (!L.length) return "";
+  return `<h3>Hung tinh và nghề nghiệp (sách: hung tinh – bí mật tuyệt đỉnh)</h3><p class="small">Sách: số điện thoại tự nó không tốt hay xấu tuyệt đối – quan trọng là có hợp với nghề nghiệp, nhu cầu của người dùng không.</p><ul class="notes">${L.map(x=>`<li class="${x.hop?"ok":""}">${x.txt}${job?(x.hop?` <b>Nghề "${esc(job)}" thuộc nhóm này – hung tinh trở thành lợi thế.</b>`:` Nghề "${esc(job)}" không thuộc nhóm này – nên lưu ý mặt hung (với ${HUNGNGHE_BAD[x.k]} dễ thành trở ngại).`):" Nhập nghề nghiệp để đối chiếu."}</li>`).join("")}</ul>`;
+}
+/* Báo cáo khách hàng */
+function tamsoKH(P){
+  const K = P.map(p=>p.key), L = [];
+  for (let i=0;i<P.length-1;i++){ const T = TAMSO[K[i]+">"+K[i+1]]; if (!T) continue; const harm = [i,i+1].every(j=>!isBad(K[j]) || hungResolved(K,j)>0); L.push([harm?"ok":"warn", kh(T.t.split(/(?<=[.;])\s/)[0]) + " " + kh(harm ? (T.tot||"") : (T.xau||""))]); }
+  const u = []; const seen = new Set(); L.forEach(x=>{ if (!seen.has(x[1])){ seen.add(x[1]); u.push(x); } });
+  return u.length ? `<ul class="notes">${u.map(([c,t])=>`<li class="${c}">${t}</li>`).join("")}</ul>` : "";
+}
+/* Gắn vào SĐT */
+function bookCodesApply(s, R, opt, gender, JOB){
+  const P = R.pairs; if (!P.length) return;
+  const cc = document.getElementById("cCombo");
+  if (cc) cc.innerHTML = `<h2>4. Kết hợp các cặp liền nhau – Tam số thành tượng</h2><p class="small">Cặp trước là nguyên nhân, cặp sau là cách biểu hiện. Theo phần "Tam số thành tượng" và "Ví dụ các tổ hợp" của sách: mỗi tổ hợp có hai mặt – khi dãy số hài hòa (hung được chế ngự) thì biểu hiện tích cực, khi chưa hài hòa thì biểu hiện tiêu cực.</p>` + tamsoHTML(P, false);
+  const cn = document.getElementById("cNotes");
+  if (cn) cn.insertAdjacentHTML("beforeend", `<h3>Mật mã từ trường & tài liệu mật trong sách</h3>` + mmttHTML(mmttAnalyze(s, P, {gender, phone:true})) + hungNgheHTML(P, opt && opt.job));
+  const khEl = document.getElementById("articleKH");
+  if (khEl && typeof deepInsertKH==="function") khEl.innerHTML = deepInsertKH(khEl.innerHTML, "Ý nghĩa các tổ hợp trong số", tamsoKH(P));
+}
+/* bổ sung dòng Dịch học vào thẻ chi tiết từng cặp */
+if (typeof pairDeepHTML==="function"){
+  const _pd = pairDeepHTML;
+  pairDeepHTML = function(p, i, P, K){
+    let h = _pd(p, i, P, K);
+    if (PQUE[p.code]) h = h.replace(/<\/table><\/div>$/, `<tr><td style="white-space:nowrap;vertical-align:top"><b>Theo Dịch học</b></td><td>${PQUE[p.code]}</td></tr></table></div>`);
+    return h;
+  };
+}
+/* điểm chọn số theo mật mã */
+function mmttScore(s, P, pf){
+  const L = mmttAnalyze(s, P, {gender: pf && pf.g, phone:true});
+  let sc = 0;
+  L.forEach(x=>{ if (x.c==="warn") sc -= 4; });
+  const purps = (pf && pf.purps) || [];
+  if (L.some(x=>x.n==="Từ trường cơ hội") && purps.includes("tai")) sc += 3;
+  if (L.some(x=>x.n==="Từ trường sự nghiệp") && purps.includes("cv")) sc += 3;
+  if (L.some(x=>x.n==="Từ trường hôn nhân") && purps.includes("tinh")) sc += 3;
+  if (L.some(x=>x.n==="Từ trường học hành") && purps.includes("hoc")) sc += 3;
+  if (L.some(x=>x.n==="Từ trường đầu tư") && purps.includes("dt")) sc += 3;
+  if (L.some(x=>x.n==="Từ trường quan vận") && purps.includes("cv")) sc += 2;
+  return {sc, L};
 }
 </script>
 
