@@ -79,7 +79,17 @@ ul.notes li{margin:6px 0}
 .ref td:first-child{font-weight:600;white-space:nowrap}
 .small{font-size:13px;color:var(--mute)}
 #result{display:none}
-.nav{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:thin;position:sticky;top:0;z-index:5;background:var(--bg)}
+.nav{display:block;padding:4px 0 8px;position:sticky;top:0;z-index:5;background:var(--bg)}
+.nav .ngrow{display:flex;flex-wrap:wrap;gap:6px}
+.nav .nsub{display:none;flex-wrap:wrap;gap:6px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.nav .nsub.open{display:flex}
+.nav .gbtn .cur{font-weight:500;font-size:12px;opacity:.9}
+.nav .gbtn .cur:not(:empty)::before{content:"· "}
+.nav .gbtn.open{box-shadow:0 0 0 2px var(--gold)}
+@media (max-width:620px){.nav .gbtn{padding:7px 11px;font-size:13px}}
+.lsgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:560px;margin:8px 0}
+.lsgrid>div{border-radius:10px;padding:8px 4px;text-align:center;font-size:13px}
+.lsgrid b{display:block;font-size:22px;line-height:1.2}
 .nav button{flex:none;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:9px 14px;font-size:14px;border-radius:20px;font-weight:600}
 .nav button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .pane{display:none}.pane.on{display:block}
@@ -127,15 +137,36 @@ button.kh{background:#1f6f5c}
   <p>Tra cứu & luận giải số điện thoại, căn cước, biển số xe, số nhà, tài khoản – theo 8 từ trường năng lượng số</p>
 </header>
 <nav class="nav" id="nav">
-  <button type="button" data-tab="sdt" class="on">SĐT & Căn cước</button>
-  <button type="button" data-tab="ht">Họ tên</button>
-  <button type="button" data-tab="xe">Biển số xe</button>
-  <button type="button" data-tab="nha">Số nhà</button>
-  <button type="button" data-tab="tk">Tài khoản – Mật khẩu</button>
-  <button type="button" data-tab="nick">Nick MXH</button>
-  <button type="button" data-tab="mk">Luận mật khẩu</button>
-  <button type="button" data-tab="hp">Hôn phối</button>
-  <button type="button" data-tab="chon">Luận chọn số</button>
+  <div class="ngrow">
+    <button type="button" class="gbtn" data-grp="canhan">Số cá nhân <span class="cur"></span> ▾</button>
+    <button type="button" class="gbtn" data-grp="taisan">Số tài sản <span class="cur"></span> ▾</button>
+    <button type="button" class="gbtn" data-grp="mang">Mạng – mật khẩu <span class="cur"></span> ▾</button>
+    <button type="button" class="gbtn" data-grp="chonso">Chọn số <span class="cur"></span></button>
+    <button type="button" class="gbtn" data-grp="tracuu">Tra cứu theo sách <span class="cur"></span> ▾</button>
+  </div>
+  <div class="nsub" data-grp="canhan">
+    <button type="button" data-tab="sdt" class="on">SĐT & Căn cước</button>
+    <button type="button" data-tab="ht">Họ tên</button>
+    <button type="button" data-tab="hp">Hôn phối</button>
+  </div>
+  <div class="nsub" data-grp="taisan">
+    <button type="button" data-tab="xe">Biển số xe</button>
+    <button type="button" data-tab="nha">Số nhà</button>
+    <button type="button" data-tab="tk">Tài khoản – Mật khẩu</button>
+  </div>
+  <div class="nsub" data-grp="mang">
+    <button type="button" data-tab="nick">Nick MXH</button>
+    <button type="button" data-tab="mk">Luận mật khẩu</button>
+  </div>
+  <div class="nsub" data-grp="chonso">
+    <button type="button" data-tab="chon">Luận chọn số</button>
+  </div>
+  <div class="nsub" data-grp="tracuu">
+    <button type="button" data-tab="xoso">Xổ số</button>
+    <button type="button" data-tab="trilieu">Số trị liệu</button>
+    <button type="button" data-tab="truongsinh">12 Trường Sinh – Địa chi</button>
+    <button type="button" data-tab="cuutinh">Bạch Cửu Tinh</button>
+  </div>
 </nav>
 
 <section class="pane" id="tab-sdt">
@@ -400,6 +431,80 @@ button.kh{background:#1f6f5c}
 <div class="card res" id="res-chon"><div class="toolbar"><button type="button" class="cpy" data-for="art-chon">Sao chép sang Word</button><span class="small msg"></span></div>
   <div class="prog" id="chProg" style="display:none"><div></div></div><div id="art-chon"></div></div>
 </section>
+
+<section class="pane" id="tab-xoso">
+<div class="card">
+  <h2>Luận xổ số – năng lượng trúng thưởng (chương 9–10)</h2>
+  <form id="frmXs">
+    <div class="f"><label for="xsName">Họ và tên (không bắt buộc)</label><input id="xsName" autocomplete="off"></div>
+    <div class="f"><label for="xsCC">Số căn cước</label><input id="xsCC" inputmode="numeric" autocomplete="off"></div>
+    <div style="flex:1 1 170px"><label for="xsBirth">Ngày sinh hoặc năm sinh</label><input id="xsBirth" inputmode="numeric" autocomplete="off"></div>
+    <div class="f"><label for="xsAddr">Địa chỉ điểm mua vé (số nhà, đoạn, ngõ, tầng… – không bắt buộc)</label><input id="xsAddr" autocomplete="off"></div>
+    <div style="flex:1 1 170px"><label for="xsDate">Ngày dự định mua (dd/mm/yyyy – không bắt buộc)</label><input id="xsDate" inputmode="numeric" autocomplete="off"></div>
+    <div style="flex:1 1 130px"><label for="xsTime">Giờ mua (hh:mm – không bắt buộc)</label><input id="xsTime" inputmode="numeric" autocomplete="off"></div>
+    <div style="flex:1 1 150px"><label for="xsQty">Số lượng vé / số tiền đặt (không bắt buộc)</label><input id="xsQty" inputmode="numeric" autocomplete="off"></div>
+    <div style="flex:1 1 100%"><label for="xsSerial">Số seri / dãy số trên vé muốn kiểm tra (không bắt buộc, mỗi vé một dòng)</label><textarea id="xsSerial"></textarea></div>
+    <div style="flex:1 1 100%"><label for="xsSeq">Bảo điển chọn số – dãy số đã chọn trên bảng (không bắt buộc, cách nhau bằng dấu cách hoặc phẩy)</label><input id="xsSeq" inputmode="numeric" autocomplete="off"></div>
+    <div style="flex:1 1 200px"><label for="xsMax">Số lớn nhất của loại xổ số</label><select id="xsMax"><option value="42">42 (ví dụ trong sách)</option><option value="45">45 (Mega 6/45)</option><option value="55">55 (Power 6/55)</option><option value="99">99 (2 chữ số)</option></select></div>
+    <div class="btns">
+      <button type="submit" data-view="detail">Báo cáo chi tiết</button>
+      <button type="submit" data-view="kh" class="kh">Báo cáo khách hàng</button>
+    </div>
+  </form>
+  <div class="hint">Sách: năng lượng trúng thưởng lấy từ số căn cước – sao xuất hiện nhiều nhất là từ trường bản mệnh, cặp số ứng với tuổi hiện tại là "năng lượng trúng thưởng hiện tại". Mỗi loại từ trường cần một từ trường bổ trợ riêng cho địa điểm, ngày giờ, số lượng và số seri. Ngày mua ghép theo cách của sách: tháng + ngày + thứ (Thứ Hai = 1 … Thứ Bảy = 6), có thể ghép thêm giờ phút. Xổ số là trò chơi may rủi – nội dung chỉ để tham khảo, không bảo đảm trúng thưởng.</div>
+</div>
+<div class="card res" id="res-xoso"><div class="toolbar"><button type="button" class="cpy" data-for="art-xoso">Sao chép sang Word</button><span class="small msg"></span></div><div id="art-xoso"></div></div>
+</section>
+
+<section class="pane" id="tab-trilieu">
+<div class="card">
+  <h2>Số trị liệu – chữ số phối chế (chương 11)</h2>
+  <form id="frmTl">
+    <div class="f"><label for="tlQ">Tìm theo triệu chứng / bệnh (VD: mất ngủ, đau đầu, dạ dày)</label><input id="tlQ" autocomplete="off"></div>
+    <div style="flex:1 1 220px"><label for="tlGrp">Nhóm</label><select id="tlGrp"><option value="">Tất cả</option></select></div>
+    <div class="btns"><button type="submit" data-view="detail">Tra cứu</button></div>
+  </form>
+  <div class="hint">Cách dùng theo sách: nhẩm thầm (miệng không phát ra tiếng), giữa các số dừng lại một chút; nhẩm lúc nào cũng được nhưng phải tập trung, tốt nhất trước khi ngủ. Nếu thấy tim đập nhanh, đau đầu hoặc ra mồ hôi thì dừng ngay. Phải chọn đúng phương ứng với chứng bệnh. Đây là phương pháp dân gian hỗ trợ tinh thần, không thay thế khám và điều trị y tế.</div>
+</div>
+<div class="card res" id="res-trilieu"><div class="toolbar"><button type="button" class="cpy" data-for="art-trilieu">Sao chép sang Word</button><span class="small msg"></span></div><div id="art-trilieu"></div></div>
+</section>
+
+<section class="pane" id="tab-truongsinh">
+<div class="card">
+  <h2>12 Địa chi & 12 Trường Sinh (chương 12)</h2>
+  <form id="frmTs">
+    <div class="f"><label for="tsName">Họ và tên (không bắt buộc)</label><input id="tsName" autocomplete="off"></div>
+    <div style="flex:1 1 170px"><label for="tsBirth">Năm sinh (hoặc ngày sinh)</label><input id="tsBirth" inputmode="numeric" autocomplete="off"></div>
+    <div style="flex:1 1 150px"><label for="tsYear">Năm cần xem</label><input id="tsYear" inputmode="numeric" autocomplete="off"></div>
+    <div class="btns">
+      <button type="submit" data-view="detail">Báo cáo chi tiết</button>
+      <button type="submit" data-view="kh" class="kh">Báo cáo khách hàng</button>
+    </div>
+  </form>
+  <div class="hint">Sách: lấy thiên can năm sinh để tra, dương can đếm thuận, âm can đếm nghịch, khởi Trường Sinh theo khẩu quyết (Giáp tại Hợi, Ất tại Ngọ, Bính Mậu tại Dần, Đinh Kỷ tại Dậu, Canh tại Tị, Tân tại Tý, Nhâm tại Thân, Quý tại Mão). "Lão sợ Đế Vượng, thiếu sợ Suy, trung niên sợ Tử Tuyệt Thai". Năm âm lịch đổi tại Tết/Lập Xuân – người sinh tháng 1, đầu tháng 2 dương lịch nên nhập năm âm lịch.</div>
+</div>
+<div class="card res" id="res-truongsinh"><div class="toolbar"><button type="button" class="cpy" data-for="art-truongsinh">Sao chép sang Word</button><span class="small msg"></span></div><div id="art-truongsinh"></div></div>
+</section>
+
+<section class="pane" id="tab-cuutinh">
+<div class="card">
+  <h2>Bạch Cửu Tinh – phi tinh năm, tháng, giờ (chương 13)</h2>
+  <form id="frmCt">
+    <div style="flex:1 1 150px"><label for="ctYear">Năm cần xem</label><input id="ctYear" inputmode="numeric" autocomplete="off"></div>
+    <div style="flex:1 1 180px"><label for="ctMonth">Tháng âm lịch (không bắt buộc)</label><select id="ctMonth"><option value="">– Không xem tháng –</option></select></div>
+    <div style="flex:1 1 190px"><label for="ctDate">Ngày dương lịch xem giờ (dd/mm/yyyy – không bắt buộc)</label><input id="ctDate" inputmode="numeric" autocomplete="off"></div>
+    <div style="flex:1 1 150px"><label for="ctBirth">Năm sinh (không bắt buộc)</label><input id="ctBirth" inputmode="numeric" autocomplete="off"></div>
+    <div style="flex:0 1 130px"><label for="ctGender">Giới tính</label><select id="ctGender"><option value="nam">Nam</option><option value="nu">Nữ</option></select></div>
+    <div class="btns">
+      <button type="submit" data-view="detail">Báo cáo chi tiết</button>
+      <button type="submit" data-view="kh" class="kh">Báo cáo khách hàng</button>
+    </div>
+  </form>
+  <div class="hint">Sách: Cửu tinh luân phiên nhập trung cung theo Tam nguyên cửu vận (mỗi vận 20 năm; vận 9 Ly Hỏa – Cửu Tử đương lệnh từ 2024 đến 2043), lưu niên đếm ngược theo Lục thập hoa giáp (hạ nguyên Giáp Tý khởi Thất Xích), lưu nguyệt: năm Tý Ngọ Mão Dậu tháng Giêng khởi Bát Bạch, năm Thìn Tuất Sửu Mùi khởi Ngũ Hoàng, năm Dần Thân Tị Hợi khởi Nhị Hắc, đếm nghịch. Năm phong thủy tính từ Lập Xuân (khoảng 4/2 dương lịch).</div>
+</div>
+<div class="card res" id="res-cuutinh"><div class="toolbar"><button type="button" class="cpy" data-for="art-cuutinh">Sao chép sang Word</button><span class="small msg"></span></div><div id="art-cuutinh"></div></div>
+</section>
+
 
 
 <p class="small" style="text-align:center">Nội dung tóm lược từ tài liệu Phong Thủy Số. Cách tính mỗi cặp ứng với một năm là theo người dùng thiết lập. Thuật xem số dân gian, chỉ nên dùng để tham khảo.</p>
@@ -2196,7 +2301,7 @@ function openTab(t){
   document.querySelectorAll(".pane").forEach(s=>s.classList.toggle("on", s.id==="tab-"+t));
   document.querySelectorAll("#nav button").forEach(b=>{ b.classList.toggle("on", b.dataset.tab===t); if (b.dataset.tab===t) try{ b.scrollIntoView({inline:"center", block:"nearest"}); }catch(e){} });
 }
-document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click", ()=>openTab(b.dataset.tab)));
+document.querySelectorAll("#nav button[data-tab]").forEach(b=>b.addEventListener("click", ()=>openTab(b.dataset.tab)));
 openTab("sdt");
 async function copyNode(node, msg){
   const html = buildWordHTML(node), text = node.innerText.replace(/\n{3,}/g,"\n\n").trim();
@@ -4546,6 +4651,471 @@ function mmttScore(s, P, pf){
   if (L.some(x=>x.n==="Từ trường quan vận") && purps.includes("cv")) sc += 2;
   return {sc, L};
 }
+</script>
+
+<script>
+/* ================= PHẦN 16: NHÓM TAB DẠNG SỔ XUỐNG + TAB XỔ SỐ, SỐ TRỊ LIỆU, 12 TRƯỜNG SINH, BẠCH CỬU TINH ================= */
+/* ---------- 16.1 Thanh tab nhóm: nhấn nhóm -> sổ ra các tab con ---------- */
+(function(){
+  const nav = document.getElementById("nav"); if (!nav) return;
+  const subs = [...nav.querySelectorAll(".nsub")], gbs = [...nav.querySelectorAll(".gbtn")];
+  const grpOf = t => { const b = nav.querySelector('.nsub button[data-tab="'+t+'"]'); return b ? b.closest(".nsub").dataset.grp : null; };
+  function closeAll(){ subs.forEach(s=>s.classList.remove("open")); gbs.forEach(g=>g.classList.remove("open")); }
+  window.navSync = function(t){
+    const g = grpOf(t);
+    gbs.forEach(b=>{
+      const on = b.dataset.grp===g; b.classList.toggle("on", on);
+      const cur = b.querySelector(".cur"); if (!cur) return;
+      const sub = nav.querySelector('.nsub[data-grp="'+b.dataset.grp+'"]');
+      const n = sub ? sub.querySelectorAll("button[data-tab]").length : 0;
+      const tb = on ? nav.querySelector('.nsub button[data-tab="'+t+'"]') : null;
+      cur.textContent = (on && n>1 && tb) ? tb.textContent : "";
+    });
+    closeAll();
+  };
+  gbs.forEach(b=>b.addEventListener("click", e=>{
+    e.stopPropagation();
+    const sub = nav.querySelector('.nsub[data-grp="'+b.dataset.grp+'"]'); if (!sub) return;
+    const btns = sub.querySelectorAll("button[data-tab]");
+    if (btns.length===1){ openTab(btns[0].dataset.tab); return; }
+    const was = sub.classList.contains("open");
+    closeAll();
+    if (!was){ sub.classList.add("open"); b.classList.add("open"); }
+  }));
+  document.addEventListener("click", e=>{ if (!nav.contains(e.target)) closeAll(); });
+  document.addEventListener("keydown", e=>{ if (e.key==="Escape") closeAll(); });
+  const _open = openTab;
+  openTab = function(t){ _open(t); navSync(t); };
+  const cur = document.querySelector(".pane.on"); navSync(cur ? cur.id.replace("tab-","") : "sdt");
+})();
+
+/* ---------- 16.2 Tiện ích chung ---------- */
+const CAN10 = ["Giáp","Ất","Bính","Đinh","Mậu","Kỷ","Canh","Tân","Nhâm","Quý"];
+const CHI12 = ["Tý","Sửu","Dần","Mão","Thìn","Tị","Ngọ","Mùi","Thân","Dậu","Tuất","Hợi"];
+const mod = (a,n) => ((a%n)+n)%n;
+const canOf = y => mod(y-4,10), chiOf = y => mod(y-4,12);
+const canChi = y => CAN10[canOf(y)]+" "+CHI12[chiOf(y)];
+/* Tách cặp liền kề như các ví dụ vé số, địa chỉ, ngày trong sách: cặp có 0 hoặc 5 là Phục Vị (VD 08 = 88, 65 = 66) */
+function lotPairs(s){
+  s = String(s||"").replace(/\D/g,""); const P = [];
+  for (let i=0;i+1<s.length;i++){
+    const a=s[i], b=s[i+1], raw=a+b;
+    if (/[05]/.test(a) || /[05]/.test(b)){ const o = !/[05]/.test(a) ? a : (!/[05]/.test(b) ? b : "0"); P.push({raw, code:o+o, key:"PV", level:0}); continue; }
+    const m = MAP[raw]; P.push({raw, code:raw, key:m.key, level:m.level});
+  }
+  return P;
+}
+const starsTxt = L => L.map(k=>nameOf(k)).join(", ");
+const tagsOf = L => L.map(starTag).join(" ");
+function pairList(P){ return P.map(p=>`${esc(p.raw)} ${p.raw!==p.code&&p.key==="PV"?"(= "+p.code+") ":""}${nameOf(p.key)}`).join("; "); }
+
+/* ---------- 16.3 XỔ SỐ (chương 9–10) ---------- */
+const LOTTO = {
+  PV:{mm:"Phục Vị là người kiên nhẫn chờ thời – vận may trúng thưởng đến từ sự tích lũy, bền bỉ, không phải ăn may một lần.",
+      dd:["SK"], ngay:["SK"], sl:["TY","DN","SK"], seri:["TY","DN","SK"], tranh:[],
+      ddTxt:"Chọn điểm bán có từ trường Sinh Khí (địa chỉ, tên đường, số nhà mang 14, 41, 28, 82, 39, 93, 67, 76).",
+      ngayTxt:"Chọn ngày có từ trường Sinh Khí.",
+      slTxt:"Số lượng vé / số tiền đặt mang Thiên Y hoặc Diên Niên, hoặc Sinh Khí.",
+      seriTxt:"Số seri mang Thiên Y, Diên Niên hoặc Sinh Khí.",
+      pp:"Đừng dồn một lần: chia ra mua nhiều ngày, xen kẽ buổi sáng – chiều – tối để tích lũy năng lượng trúng thưởng đúng bản chất Phục Vị."},
+  DN:{mm:"Diên Niên như \"nhà quyết định chiến lược\": sắc bén, quyết đoán, giỏi nắm thời cơ; năng lượng trúng thưởng chính yếu cần là Thiên Y, nhưng vai trò môi giới của Sinh Khí cũng không thể xem thường.",
+      dd:["TY"], ngay:["DN","TY"], sl:["DN","TY"], seri:["TY","SK"], tranh:["LS"],
+      ddTxt:"Chọn địa điểm hoặc đoạn đường mang từ trường Thiên Y để khuếch đại vận may.",
+      ngayTxt:"Ưu tiên ngày có Diên Niên (19, 91) mạnh làm chính, kết hợp Thiên Y hỗ trợ. Sách nêu ví dụ ngày có Diên Niên nhưng bị hai Lục Sát (16, 61) kìm hãm thì không nên chọn.",
+      slTxt:"Số lượng vé / tiền đặt dùng chính tổ Diên Niên có trong căn cước, hoặc số mang Thiên Y.",
+      seriTxt:"Số seri ưu tiên Thiên Y (hoặc Sinh Khí); chú ý độ tương thích giữa các từ trường – Sinh Khí đứng trước Diên Niên là tốt.",
+      pp:"Dùng thiên phú quyết sách: tính toán kỹ, chọn đúng thời điểm, đúng địa điểm rồi mới xuống tiền."},
+  SK:{mm:"Sinh Khí luôn có quý nhân bên cạnh, trúng thưởng như \"chuyện thường ngày\" – nhưng tính lạc quan dễ làm bỏ lỡ cơ hội vàng.",
+      dd:["TY"], ngay:["DN","SK"], sl:["DN","TY"], seri:["DN"], tranh:["NQ","LS"],
+      ddTxt:"Chọn địa điểm có từ trường Thiên Y – chìa khóa tối ưu để tăng vận may.",
+      ngayTxt:"Chọn ngày có Diên Niên; ngày hội tụ cặp đôi Diên Niên + Sinh Khí thì cơ hội nằm trong tầm tay.",
+      slTxt:"Kết hợp các con số may mắn (Diên Niên, Thiên Y) sẵn có trong căn cước để chọn số lượng vé.",
+      seriTxt:"Chọn số seri thuộc từ trường Diên Niên; cẩn trọng với từ trường đối nghịch – sách nêu seri 014290-049 có Thiên Y nhưng lẫn Ngũ Quỷ (42) và Lục Sát (29) sẽ phá năng lượng trúng thưởng.",
+      pp:"Sinh Khí là \"cát nhân thiên tướng\": có thể mua chung, chia sẻ từ trường với người xung quanh để cùng may mắn."},
+  TY:{mm:"Thiên Y như nắm giữ \"tàng bảo khố\": may mắn về tài lộc, tiền đến tự nhiên – chỉ chờ đúng ngày, đúng thời khắc để khai phá.",
+      dd:["DN","SK"], ngay:["DN"], sl:["TY","DN"], seri:["DN"], tranh:[],
+      ddTxt:"Chọn địa chỉ chứa Diên Niên (19, 91, 43, 34…) để kích hoạt tối đa; cũng có thể chọn nơi có Sinh Khí để phối hợp.",
+      ngayTxt:"Luôn ưu tiên ngày mang Diên Niên; nếu căn cước đã có Thiên Y thì chọn ngày có thêm tổ Diên Niên (VD ngày 3143 có 31 Thiên Y, 14 Sinh Khí, 43 Diên Niên).",
+      slTxt:"Tính số lượng vé / tiền đặt sao cho vừa tạo Thiên Y mạnh vừa cộng hưởng tổ Diên Niên tối ưu.",
+      seriTxt:"Chọn số seri thuộc từ trường Diên Niên.",
+      pp:"Tin vào trực giác tài lộc, nhưng giữ chừng mực – Thiên Y không nên cố tạo quá nhiều kẻo đảo chiều."},
+  HH:{mm:"Họa Hại trúng thưởng nhờ \"lời nói\": câu nói buột miệng, vô tình hay cố ý lại có thể ứng nghiệm – \"điểm thạch thành kim\".",
+      dd:["TY","PV"], ngay:["TY"], sl:["TY"], seri:["TY"], tranh:[],
+      ddTxt:"Chọn địa chỉ lấy Thiên Y làm nền, kết hợp Phục Vị (VD số 490 → 49 Thiên Y + 10 = 11 Phục Vị; số 270 → 27 Thiên Y + 70 = 77 Phục Vị).",
+      ngayTxt:"Ngày giờ phải bổ sung Thiên Y làm yếu tố chủ đạo (VD 9h10 ngày 9/3 → 39910 có 39 Thiên Y).",
+      slTxt:"Số lượng vé luôn kết hợp với từ trường Thiên Y.",
+      seriTxt:"Số seri mang Thiên Y.",
+      pp:"Nếu bắt gặp một con số và cảm thấy linh ứng, hãy mạnh dạn nói ra và đáp ứng đủ điều kiện kèm theo (địa điểm, ngày, số lượng mang Thiên Y)."},
+  LS:{mm:"Lục Sát là \"thỏ khôn có ba hang\" – đan xen tình cảm giữa người với người; mua cùng người thân, bạn bè, người yêu sẽ tăng vận may cho cả mình và người khác.",
+      dd:["SK"], ngay:["SK"], sl:["SK"], seri:["SK"], tranh:["HH","TM","NQ"],
+      ddTxt:"Bắt buộc chọn địa chỉ có Sinh Khí; tên phố hoặc số nhà chứa Sinh Khí thì sách nói khả năng có thể lên đến 80% (VD số 67).",
+      ngayTxt:"Chú trọng chọn ngày có Sinh Khí để cân bằng, ổn định năng lượng.",
+      slTxt:"Số lượng vé / tiền đặt mang Sinh Khí; kết hợp địa điểm, ngày, giờ Sinh Khí để bù đắp.",
+      seriTxt:"Số seri mang Sinh Khí; tuyệt đối tránh seri có Họa Hại, Tuyệt Mệnh hoặc Ngũ Quỷ.",
+      pp:"Cùng người yêu/bạn đời mua tại một điểm có Sinh Khí, sau đó cùng người thân đến điểm Sinh Khí thứ hai, cuối cùng cùng bạn bè đến điểm Sinh Khí thứ ba."},
+  TM:{mm:"Tuyệt Mệnh có trực giác vô cùng bén nhạy, như \"khả năng ngoại cảm\" – con số chợt nảy ra trong đầu thường là tín hiệu.",
+      dd:["DN","TM"], ngay:["DN"], sl:["DN"], seri:["DN"], tranh:[],
+      ddTxt:"Chọn địa chỉ có Diên Niên, hoặc chính Tuyệt Mệnh làm cơ sở (VD số 370 → 37 Tuyệt Mệnh, 70 = 77 Phục Vị) nhưng khi đó ngày, số lượng, seri phải mang Diên Niên.",
+      ngayTxt:"Ngày mua phải dựa vào Diên Niên; ngày được Diên Niên bao phủ hoàn toàn là lý tưởng.",
+      slTxt:"Số lượng vé / tiền đặt mang Diên Niên.",
+      seriTxt:"Số seri thuộc Diên Niên.",
+      pp:"Tin vào trực giác: con số bất ngờ nảy ra hãy chọn ngay; đồng thời chọn điểm mua mang Diên Niên."},
+  NQ:{mm:"Ngũ Quỷ là \"ma xui quỷ khiến\": đi ngược lẽ thường, hay thấy con số gắn với ngày sinh của mình; nếu trúng thường là giải lớn khó ai sánh kịp.",
+      dd:["TY"], ngay:["TY"], sl:["TY"], seri:["TY"], tranh:[],
+      ddTxt:"Tìm địa điểm mang Thiên Y – nguồn bổ trợ hoàn toàn đủ năng lượng trúng thưởng cho Ngũ Quỷ.",
+      ngayTxt:"Bổ sung Thiên Y mạnh vào ngày giờ; tháng có Ngũ Quỷ trong dãy năm + tháng (VD tháng 4/2002 → 20024 có 24) là tháng năng lượng trúng thưởng mạnh và khác thường.",
+      slTxt:"Số lượng vé / tiền đặt mang Thiên Y.",
+      seriTxt:"Ngũ Quỷ trong seri không sao (là số bản mệnh), nhưng tránh seri có Tuyệt Mệnh, Họa Hại đứng ngay sau Ngũ Quỷ – sách nêu seri 0184685-041 với người Ngũ Quỷ \"sẽ không bao giờ trúng\".",
+      pp:"Con số chọn dù vô tình hay hữu ý thường mang ý \"ma xui quỷ khiến\" – tận dụng các tháng có Ngũ Quỷ."}
+};
+const TEAM = {
+  PV:"Người chủ trì có năng lượng trúng thưởng Phục Vị: trước hết tìm người có từ trường Sinh Khí (càng mạnh càng tốt) để tạo tổ hợp trọn vẹn.",
+  DN:"Người chủ trì Diên Niên: tìm thêm một người Thiên Y (lý tưởng là 31) và ít nhất một người Sinh Khí. Nếu căn cước người chủ trì có Lục Sát thì càng phải tìm thêm người Sinh Khí để hóa giải.",
+  SK:"Người chủ trì Sinh Khí: tìm người có Diên Niên tương thích với căn cước của mình (VD người có 28 ưu tiên người có 62); không tìm được đúng thì vẫn phải có người Diên Niên bổ trợ."
+};
+function xsCheck(label, s, needs, avoid, extra){
+  const P = lotPairs(s); if (!P.length) return null;
+  const K = P.map(p=>p.key);
+  const hit = needs.filter(k=>K.includes(k)), bad = avoid.filter(k=>K.includes(k));
+  let lab = hit.length && !bad.length ? ["Hợp","g"] : hit.length ? ["Hợp một phần","p"] : ["Chưa hợp","b"];
+  let note = hit.length ? `Có ${tagsOf(hit)} đúng từ trường cần bổ trợ.` : `Chưa có ${tagsOf(needs)} như sách yêu cầu.`;
+  if (bad.length) note += ` Có ${tagsOf(bad)} cần tránh.`;
+  if (extra){ const x = extra(P,K); if (x){ note += " "+x.t; if (x.lab) lab = x.lab; } }
+  return {label, s, P, lab, note};
+}
+function nqAfterBad(P,K){ for (let i=0;i+1<K.length;i++) if (K[i]==="NQ" && (K[i+1]==="TM"||K[i+1]==="HH")) return {t:`Ngũ Quỷ (${P[i].raw}) bị ${nameOf(K[i+1])} (${P[i+1].raw}) đứng ngay sau – sách khuyên tránh vé này.`, lab:["Nên tránh","b"]}; return null; }
+function dateStr(d, withWd){ const wd = d.getDay(); return String(d.getMonth()+1)+String(d.getDate())+((withWd && wd>0)? String(wd):""); }
+const WDN = ["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
+function goodDays(from, needs, avoid, n){
+  const out = [];
+  for (let i=0;i<60;i++){
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate()+i);
+    const s = dateStr(d,true), P = lotPairs(s), K = P.map(p=>p.key);
+    if (!needs.some(k=>K.includes(k)) || avoid.some(k=>K.includes(k))) continue;
+    const hung = K.filter(isBad).length;
+    out.push({d, s, P, hung});
+  }
+  return out.sort((a,b)=>a.hung-b.hung || a.d-b.d).slice(0,n).sort((a,b)=>a.d-b.d);
+}
+function nqMonths(from, n){
+  const out = [];
+  for (let i=0;i<24 && out.length<n;i++){ const y = from.getFullYear()+Math.floor((from.getMonth()+i)/12), m = (from.getMonth()+i)%12+1; const s = String(y)+String(m); if (lotPairs(s).some(p=>p.key==="NQ")) out.push(m+"/"+y+" → "+s); }
+  return out;
+}
+/* Bảo điển chọn số: sắp xếp theo tuyến, ghép cặp nối, đổi chỗ số lớn hơn giới hạn */
+function bdNorm(code, max){ let c = code; if (+c>max) c = c[1]+c[0]; if (+c>max || c==="00") return null; return c; }
+function baoDien(nums, max){
+  const L = nums.map(n=>String(n).padStart(2,"0").slice(-2));
+  const s3 = [];
+  L.forEach((n,i)=>{
+    const a = bdNorm(n,max); if (a) s3.push({v:a, src:n, t:"số chọn"});
+    if (i+1<L.length){ const raw = n[1]+L[i+1][0], c = bdNorm(raw,max); if (c) s3.push({v:c, src:raw, t:"cặp nối"}); }
+  });
+  const dig = s3.map(x=>x.v).join(""); const pool = new Set();
+  for (let i=0;i+1<dig.length;i++){ const c = bdNorm(dig[i]+dig[i+1], max); if (c) pool.add(c); }
+  s3.forEach(x=>pool.add(x.v));
+  const sorted = [...pool].sort((a,b)=>+a-+b);
+  return {s3, pool:sorted};
+}
+const keyOf2 = c => lotPairs(c)[0] ? lotPairs(c)[0].key : "PV";
+function renderXoso(view){
+  const raw = val("xsCC"), bd = parseDate(val("xsBirth")), name = val("xsName");
+  const s = toDigits(raw);
+  if (s.length<6){ showRes("xoso", `<p class="warn">Nhập số căn cước (ít nhất 6 chữ số) để tính năng lượng trúng thưởng.</p>`); return; }
+  const cc = ccAnalyze(s, bd && bd.y);
+  const main = cc.main, cur = cc.cur && cc.cur[0];
+  const E = cur ? cur.key : main, L = LOTTO[E];
+  const max = +val("xsMax") || 42;
+  const checks = [];
+  const addr = val("xsAddr").replace(/\D/g,"");
+  if (addr) checks.push(xsCheck("Địa điểm mua: "+esc(val("xsAddr")), addr, L.dd, L.tranh));
+  const dt = parseDate(val("xsDate"));
+  let dObj = null;
+  if (dt && dt.d){ dObj = new Date(dt.y, dt.m-1, dt.d);
+    const ds = dateStr(dObj, true);
+    checks.push(xsCheck(`Ngày mua: ${WDN[dObj.getDay()]} ${dt.d}/${dt.m}/${dt.y} → dãy ${ds}${dObj.getDay()===0?" (Chủ nhật: sách không có ví dụ ghép thứ, app chỉ ghép tháng + ngày)":""}`, ds, L.ngay, L.tranh.concat(E==="DN"?[]:[])));
+    const tm = val("xsTime").match(/^(\d{1,2})\D?(\d{2})?$/);
+    if (tm){ const ts = String(dt.m)+String(dt.d)+String(+tm[1])+(tm[2]||""); checks.push(xsCheck(`Ngày + giờ: ${+tm[1]}h${tm[2]||""} ngày ${dt.d}/${dt.m} → dãy ${ts}`, ts, L.ngay, L.tranh)); }
+  }
+  const qty = val("xsQty").replace(/\D/g,"");
+  if (qty) checks.push(qty.length>=2 ? xsCheck("Số lượng / tiền đặt: "+qty, qty, L.sl, L.tranh) : {label:"Số lượng: "+qty, s:qty, P:[], lab:["Một chữ số","p"], note:"Chỉ một chữ số chưa tạo thành cặp từ trường – nên chọn số lượng có hai chữ số trở lên mang "+starsTxt(L.sl)+"."});
+  val("xsSerial").split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,30).forEach(x=>{ const c = xsCheck("Số seri / vé: "+esc(x), x, L.seri, L.tranh, E==="NQ"?nqAfterBad:null); if (c) checks.push(c); });
+  const from = dObj || new Date();
+  const days = goodDays(from, L.ngay, L.tranh, 8);
+  const seqNums = (val("xsSeq").match(/\d{1,2}/g)||[]).map(Number);
+  const bdr = seqNums.length>=2 ? baoDien(seqNums, max) : null;
+  const yP = lotPairs(String(NOW_Y)); const yCnt = {}; yP.forEach(p=>yCnt[p.key]=(yCnt[p.key]||0)+1);
+  const yMain = Object.keys(yCnt).sort((a,b)=>yCnt[b]-yCnt[a])[0];
+  const kh = view==="kh";
+
+  let h = head(kh ? "Phiếu tư vấn năng lượng trúng thưởng" : "Luận xổ số theo năng lượng số", `${name?esc(name)+" · ":""}Căn cước ${esc(cc.s)}${bd?" · Sinh năm "+bd.y:""} · Ngày lập ${today()}`);
+  // 1
+  const cntTxt = Object.keys(cc.cnt).map(k=>`${nameOf(k)} ${cc.cnt[k]}`).join(", ");
+  h += sect("1. Từ trường bản mệnh trúng thưởng", (kh?"":chipsOf(cc.P)) +
+    `<p>Từ trường xuất hiện nhiều nhất trong căn cước: <b>${tagsOf(cc.tops)}</b>${cc.tops.length>1?" – sách lấy sao xuất hiện trước làm chủ":""}${kh?"":" ("+cntTxt+")"}.</p>`+
+    `<div class="detail ${isGood(main)?"good":isBad(main)?"bad":"pv"}"><b>Mật mã trúng thưởng của ${nameOf(main)}</b><p>${LOTTO[main].mm}</p><p class="small">Tài vận: <b>${TAIVAN[main][0]}</b> – ${TAIVAN[main][1]}</p></div>`);
+  // 2
+  let s2;
+  if (cur) s2 = `<p>Năm ${NOW_Y} bạn ${cc.age} tuổi → cặp <b>${esc(cur.raw)}</b> ${starTag(cur.key)} là <b>năng lượng trúng thưởng hiện tại</b> (giai đoạn ${cur.a1}–${cur.a2} tuổi). Mọi lựa chọn địa điểm, ngày giờ, số lượng, seri bên dưới đều bổ trợ cho từ trường này.</p>` + (kh?"":ageTable(cc));
+  else s2 = `<p>${bd?"Ngoài khung tuổi của các cặp căn cước":"Chưa nhập năm sinh"} – app dùng từ trường bản mệnh <b>${nameOf(main)}</b> làm năng lượng trúng thưởng. Nhập năm sinh để biết năng lượng của tuổi hiện tại.</p>`;
+  h += sect("2. Năng lượng trúng thưởng hiện tại", s2);
+  // 3
+  h += sect(`3. Chìa khóa trúng thưởng cho người mang ${nameOf(E)}`,
+    `<table class="ref"><tr><th>Yếu tố</th><th>Từ trường cần</th><th>Theo sách</th></tr>
+     <tr><td>Địa điểm</td><td>${tagsOf(L.dd)}</td><td>${L.ddTxt}</td></tr>
+     <tr><td>Ngày giờ</td><td>${tagsOf(L.ngay)}</td><td>${L.ngayTxt}</td></tr>
+     <tr><td>Số lượng</td><td>${tagsOf(L.sl)}</td><td>${L.slTxt}</td></tr>
+     <tr><td>Số seri</td><td>${tagsOf(L.seri)}</td><td>${L.seriTxt}</td></tr>
+     ${L.tranh.length?`<tr><td>Cần tránh</td><td>${tagsOf(L.tranh)}</td><td>Các từ trường xung khắc làm suy yếu năng lượng trúng thưởng.</td></tr>`:""}
+     <tr><td>Cách mua</td><td></td><td>${L.pp}</td></tr></table>` +
+    (E!==main ? `<p class="small">Từ trường bản mệnh ${nameOf(main)} (sách): địa điểm ${starsTxt(LOTTO[main].dd)}; ngày ${starsTxt(LOTTO[main].ngay)}; seri ${starsTxt(LOTTO[main].seri)}.</p>` : ""));
+  // 4
+  if (checks.length){
+    h += sect("4. Kiểm tra địa điểm, ngày giờ, số lượng, số seri", checks.map(c=>`<div class="pc"><div class="hd"><b>${c.label}</b> <span class="tag ${c.lab[1]}">${c.lab[0]}</span></div>${c.P.length&&!kh?chipsOf(c.P):""}<p>${c.note}</p></div>`).join(""));
+  }
+  // 5
+  const nd = checks.length?5:4;
+  let s5 = days.length ? `<p>Các ngày từ ${from.getDate()}/${from.getMonth()+1}/${from.getFullYear()} có ${tagsOf(L.ngay)} trong dãy tháng + ngày + thứ${L.tranh.length?", không lẫn "+starsTxt(L.tranh):""}:</p><table><tr><th>Ngày</th><th>Dãy</th><th>Từ trường</th></tr>${days.map(x=>`<tr><td>${WDN[x.d.getDay()]} ${x.d.getDate()}/${x.d.getMonth()+1}</td><td><b>${x.s}</b></td><td>${pairList(x.P)}</td></tr>`).join("")}</table>` : `<p>Trong 60 ngày tới không tìm được ngày phù hợp.</p>`;
+  if (E==="NQ"){ const nm = nqMonths(from, 4); if (nm.length) s5 += `<p>Tháng có Ngũ Quỷ (năm + tháng): <b>${nm.join("; ")}</b>.</p>`; }
+  h += sect(`${nd}. Gợi ý ngày mua`, s5);
+  // 6
+  h += sect(`${nd+1}. Mua theo nhóm (đoàn đội trúng thưởng)`, `<p>${TEAM[E] || `Sách (phần đoàn đội đọc được) trình bày cách kết hợp cho Phục Vị, Diên Niên, Sinh Khí. Với ${nameOf(E)}, khi mua chung nên có người mang ${starsTxt(L.dd)} – đúng từ trường bổ trợ của bạn.`}</p><p class="small">Tám đại từ trường tích lũy năng lượng trúng thưởng khác nhau; kết hợp đúng từ trường khi mua chung thì cơ hội lớn hơn, sai từ trường thì chỉ là \"giấc mộng hão huyền\".</p>`);
+  // 7
+  if (bdr){
+    const pref = new Set(L.seri.concat(["SK","TY","DN"]));
+    const sug = bdr.pool.filter(c=>pref.has(keyOf2(c))).concat(bdr.pool.filter(c=>!pref.has(keyOf2(c)) && keyOf2(c)===yMain)).concat(bdr.pool).filter((c,i,a)=>a.indexOf(c)===i).slice(0,6).sort((a,b)=>+a-+b);
+    h += sect(`${nd+2}. Bảo điển chọn số`, `<p>Dãy đã chọn: <b>${seqNums.map(n=>String(n).padStart(2,"0")).join("; ")}</b> · giới hạn ${max} (số lớn hơn thì đổi chỗ hai chữ số, vẫn lớn hơn thì bỏ).</p>`+
+      (kh?"":`<p><b>Bước 3 – ghép cặp nối:</b> ${bdr.s3.map(x=>`${x.v}${x.src!==x.v?" ("+x.src+")":""} ${nameOf(keyOf2(x.v))}`).join("; ")}</p>`)+
+      `<p><b>Bước 5 – tập trung tổ hợp, bỏ trùng:</b> ${bdr.pool.map(c=>`${c}`).join("; ")} (${bdr.pool.length} số).</p>`+
+      `<p><b>Gợi ý 6 số:</b> <span class="digits" style="font-size:20px">${sug.join(" · ")}</span></p>`+
+      `<p class="small">Ưu tiên số mang ${starsTxt([...pref])} và từ trường của năm ${NOW_Y} (${nameOf(yMain)}). Sách nhấn mạnh: cách này thu gọn tập số để tăng cơ hội, không khẳng định kết quả; theo tác giả xếp theo tuyến ngang cho xác suất cao nhất.</p>`);
+  }
+  h += `<p class="small" style="margin-top:16px">Xổ số là trò chơi may rủi. Nội dung tóm lược chương "Xổ số" trong tài liệu Phong Thủy Số, chỉ để tham khảo, không bảo đảm trúng thưởng; hãy chơi có trách nhiệm, trong khả năng tài chính.</p>`;
+  showRes("xoso", h);
+}
+document.getElementById("frmXs").addEventListener("submit", e=>{ e.preventDefault(); renderXoso((e.submitter && e.submitter.dataset.view) || "detail"); });
+
+/* ---------- 16.4 SỐ TRỊ LIỆU (chương 11) ---------- */
+const TL = [
+  ["Thường dùng","Đau thắt lưng do hàn thấp","Thắt lưng đau vì lạnh, ẩm.","650 38000"],
+  ["Thường dùng","Phổi (phế)","Phế thuộc Kim, bồi Thổ sinh Kim.","820"],
+  ["Thường dùng","Đau răng","","70 00200"],
+  ["Thường dùng","Đau đầu (có thể dùng khi say)","","710"],
+  ["Thường dùng","Mắt nóng, đỏ, sưng, viêm","Do thức khuya hoặc can dương thượng cang làm mắt nóng sưng đỏ, khí không hanh thông.","003"],
+  ["Thường dùng","Đau bụng kinh","Không thông thì đau: trước thông khí, rồi lợi Thủy lộ.","720 60"],
+  ["Thường dùng","Ho","","70 260 50"],
+  ["Thường dùng","Trẻ nhỏ ho do nhiễm phong hàn, không ngủ được","Người lớn bế trẻ nhẩm thầm khoảng 5 phút.","70 360 50"],
+  ["Thường dùng","Lở loét khoang miệng, đau họng","Mùa Xuân Mộc vượng, can dương thượng thăng, dễ nóng trong.","002 050 070"],
+  ["Cột sống – dạ dày – tổng hợp","Đau cột sống cổ","Do ngồi lâu, dùng máy tính liên tục, nhiễm lạnh, mệt mỏi. Sách: kiên trì 15 ngày cảm giác đau mất đi.","2650 và 380"],
+  ["Cột sống – dạ dày – tổng hợp","Đau dạ dày","Do căng thẳng kéo dài, suy nghĩ nhiều, áp lực, ăn uống thất thường. Nhẩm \"thất linh tứ linh\"; sách: khoảng 3 phút cơn đau giảm.","70 - 40"],
+  ["Cột sống – dạ dày – tổng hợp","Điều lý sức khỏe tổng hợp","Mỡ máu cao, béo phì; đau đầu, mất ngủ, chóng mặt, tức ngực, tim đập nhanh; tự hãn, đạo hãn; hay mơ; đau khớp, kinh nguyệt không đều, nám da; quầng thâm mắt, bọng mắt; bụng chướng, táo bón; tự nhiên mệt không sức… Nhẩm \"nhị linh lục ngũ linh tam bát linh\"; sách: khoảng 10 ngày thấy hiệu quả, cần kiên trì.","20 - 650 - 380"],
+  ["Mất ngủ","Công năng tim trở ngại","Mất ngủ, hay mơ, hay quên.","30, 80"],
+  ["Mất ngủ","Tâm tỳ lưỡng hư","Mất ngủ, hồi hộp, hay quên, mệt mỏi, ăn ít, ăn không ngon.","(1) 80, 260; (2) 030, 70"],
+  ["Mất ngủ","Tâm thận bất giao","Hư phiền mất ngủ, hồi hộp, hay quên, chóng mặt ù tai, khô họng, đau thắt lưng, đổ mồ hôi trộm, lòng bàn tay chân nóng.","400"],
+  ["Mất ngủ","Can uất hỏa vượng","Mất ngủ, hồi hộp, chóng mặt, ù tai, cáu gắt, tinh thần u uất.","(1) 400, 60; (2) 600, 700"],
+  ["Mất ngủ","Can dương thượng cang","Cao huyết áp, nặng đầu chân yếu, mất ngủ (đa phần người già).","(1) 160, 40, 70; (2) 640, 70, 010"],
+  ["Mất ngủ","Thận âm hư","Thiếu máu, tâm phiền mất ngủ, dễ cáu, miệng khô, đổ mồ hôi trộm.","(1) 640, 0300; (2) 400, 80, 600"],
+  ["Mất ngủ","Ù tai, bực bội, đau đầu chóng mặt","","004300, 82000, 60"],
+  ["Mất ngủ","Thận hư dương cang","Mất ngủ, chóng mặt hoa mắt, ngũ tâm phiền nhiệt, đạo hãn.","640, 4"],
+  ["Mất ngủ","Âm hư mất ngủ","Miệng khô, mất ngủ, tâm phiền, trí nhớ giảm (đa phần người già).","(1) 260; (2) 260, 40, 780"],
+  ["Mất ngủ","Thận tinh khuy thiếu","Mất ngủ, chóng mặt, hay quên, tư duy chậm.","20, 650, 30, 80"],
+  ["Mất ngủ","Khí huyết lưỡng khuy","Mất ngủ, đau đầu chóng mặt.","(1) 200, 600; (2) 650"],
+  ["Mất ngủ","Âm dương lưỡng hư","Thể nhược nhiều bệnh, mất ngủ (đa phần người già).","(1) 640, 380; (2) 260, 4380; (3) 640, 720; (4) 40, 820"],
+  ["Giảm đau vết thương","Vết thương ngoài da, va chạm, sau phẫu thuật","","2000/80, 20/82000, 6000, 78000/650, 30, 720"],
+  ["Giảm đau vết thương","Cầm máu vết thương do dao","","7000/003, 7000/2000, 70/7000, 6000"],
+  ["Giảm đau vết thương","Vết bỏng (bỏng nước)","","003, 700, 050/002, 005, 007"],
+  ["Giảm đau vết thương","Chó cắn bị thương","","0002000, 80"],
+  ["Giảm đau vết thương","Đau mạn sườn","","4000/4000, 260"],
+  ["Giảm đau vết thương","Gãy xương, gãy xương đòn","","720, 650, 380/4440, 7770, 80"],
+  ["Giảm đau vết thương","Gãy đè nén đốt sống thắt lưng","","6660, 70/7000, 20, 600"],
+  ["Giảm đau vết thương","Dập đốt sống","","0001000"],
+  ["Thắt lưng hông","Đau thắt lưng hông do hàn thấp","Tiếp xúc lâu với lạnh, ẩm; nặng hơn khi trời âm u, mưa. Khử lạnh, giảm ẩm, ấm thông kinh lạc.","6000, 38000/650, 30, 80/660, 550, 380"],
+  ["Thắt lưng hông","Đau thắt lưng hông do thấp nhiệt","Cảm giác nóng, nặng hơn khi trời nắng hoặc mưa, đau giảm khi vận động, tiểu ít và đỏ. Giải nhiệt, giảm ẩm.","6660, 4000/6000, 40/070, 640"],
+  ["Thắt lưng hông","Đau thắt lưng hông do ứ huyết","Do chấn thương; đau như đâm, cố định, nhẹ ban ngày nặng ban đêm. Lưu thông máu, tiêu ứ.","650, 070/60, 050, 70/60, 00400, 70"],
+  ["Thắt lưng hông","Đau thắt lưng hông do thận hư – thiên dương hư","Đau âm ỉ, thích xoa bóp, đầu gối yếu, tay chân lạnh, sắc mặt trắng. Ôn bổ thận dương.","650, 7000/6000, 5000/65000"],
+  ["Thắt lưng hông","Đau thắt lưng hông do thận hư – thiên âm hư","Tâm phiền mất ngủ, miệng khô, lòng bàn tay chân nóng. Tư bổ thận âm.","6400, 7000/2600, 400, 70/00600, 00400, 070"],
+  ["Họng","Viêm họng cấp","Khó phát âm, họng sưng đau, mất tiếng, khàn giọng, phát nhanh. Thanh nhiệt sơ phong.","0070, 0050/400, 500, 200/2600, 500, 700"],
+  ["Họng","Viêm họng mạn","Thể chất hư nhược, ăn cay; họng khô hơi đau, phát chậm.","070, 060, 050/60, 820, 050/400, 720"],
+  ["Họng","Đau họng do nóng gan phổi, gặp gió lạnh","Họng sưng đau, mặt đỏ má sưng, như mắc nghẹn, khó nuốt.","004, 007, 002, 00600/040, 050, 2600, 0720, 60000"],
+  ["Răng","Đau răng do thực hỏa","Đau kịch liệt lan nửa đầu, mắt đỏ, miệng đắng khô, nướu sưng, có thể chảy máu, mưng mủ.","050, 070/00500, 00700/007, 003, 6000"],
+  ["Răng","Đau răng do hư hỏa","Đau âm ỉ kéo dài, chân răng lung lay, nướu không sưng, họng khô, mất ngủ.","00700, 6400/2600, 070/400, 7000"],
+  ["Răng","Đau răng do phong nhiệt","Răng sưng đau kèm đau đầu, gặp gió đau tăng.","500, 700, 20/007000/500"],
+  ["Đầu","Đau đầu do phong hàn","Đau lan xuống cổ gáy, sợ gió lạnh, thích trùm kín đầu.","50, 000, 70/80, 50, 60/260, 50"],
+  ["Đầu","Đau đầu do phong nhiệt","Đau căng như muốn vỡ, nóng, sợ gió, mặt đỏ, mắt đỏ, khát nước.","003, 006, 00500/002, 050"],
+  ["Đầu","Đau đầu do phong thấp","Đau như bị quấn chặt, người nặng nề, mệt, tức ngực.","2000, 80/260, 40, 80/0005000, 80"],
+  ["Đầu","Đau đầu do can dương","Đau kèm hoa mắt, dữ dội hai bên đầu, hồi hộp, dễ cáu, ngủ không ngon.","640/60/60, 400, 70/400"],
+  ["Đầu","Đau đầu do thận hư","Đau kèm chóng mặt, thắt lưng đầu gối đau tê, ù tai, mất ngủ.","070, 260/650, 3820/640, 3820"],
+  ["Đầu","Đau đầu do đàm trọc","Đau đầu hôn mê, ngực đầy trướng, ngột ngạt, nôn ra đờm.","820, 40, 70/260, 4000, 70"],
+  ["Đầu","Đau đầu do ứ huyết","Đau kéo dài, cố định, như bị đâm; có thể do chấn thương đầu.","070, 010/00700, 00100/16000, 430"],
+  ["Đầu","Đau đỉnh đầu (huyệt Bách Hội)","Bổ âm, điều hòa dương.","001600, 00700/640, 0070"],
+  ["Tuyến vú","Khối cứng đau dưới nách (nổi hạch)","Giải tỏa căng thẳng, giảm ứ trệ, làm mềm, hóa đàm.","00400, 720/400, 000, 720/640, 720"],
+  ["Tuyến vú","Nhũ phòng sưng đau","Da hơi đỏ, sưng đau dần, kết khối – cần nhanh chóng điều trị.","720, 400, 660/640, 000, 720/400, 700, 260"],
+  ["Tuyến vú","Núm vú sưng đau trước kỳ kinh","Kèm hành kinh không thông, khó chịu.","400, 00700/6400, 700/060, 040, 070"],
+  ["Tuyến vú","Núm vú cứng đau","","40, 720/0720/0007000"],
+  ["Tuyến vú","Đầu vú nứt đau","","00200, 00700/820, 070, 040"],
+  ["Sinh dục – tiết niệu","Bộ phận sinh dục nam sưng đau","Loại bỏ thấp, tăng cường tỳ thận.","650, 70, 40/6000, 4000, 70"],
+  ["Sinh dục – tiết niệu","Bao quy đầu sưng đau","","7000, 200, 6000"],
+  ["Sinh dục – tiết niệu","Bộ phận sinh dục nữ sưng đau","Làm mát, giảm ẩm nhiệt, cải thiện lưu thông.","003, 004, 600/00200, 00600, 700"],
+  ["Sinh dục – tiết niệu","Sỏi tiết niệu","Tiểu khó, đau buốt, căng tức bụng dưới, đau lưng hông. Làm tan sỏi, giảm đau.","60, 40, 0720/0720, 6000, 40/720, 40"],
+  ["Sinh dục – tiết niệu","Bàng quang thấp nhiệt (xích bạch trọc)","Tiểu nhiều, nóng rát, nước tiểu đục. Làm mát, giải độc.","00600, 00200/160, 720/160, 040, 720"],
+  ["Vai lưng","Đau vai lưng do phong hàn ngưng trệ","Sau ra mồ hôi hoặc ngủ gặp gió, đau vai, bả vai, khó chịu ở cổ.","5000, 820/50, 720/650, 82000"],
+  ["Vai lưng","Đau vai lưng do thấp viêm","Đau tăng dần, cử động đau hơn, nghỉ thì trướng tức, tê bì, mệt.","80, 40/8000, 2000/820, 30"],
+  ["Vai lưng","Đau vai lưng do khí hư đàm trở","Hay gặp ở người già, đau khớp vai, nhẹ ban ngày nặng ban đêm, gặp lạnh đau tăng.","820, 260/7000, 2000/382000, 070"]
+];
+const TL_NUM = {"2":"quẻ Đoài – Kim – phế (phổi)","6":"quẻ Khảm – Thủy – thận","5":"quẻ Tốn – dương Mộc – đởm (mật)","4":"Mộc – gan","3":"quẻ Ly – Hỏa – tâm (tim)","8":"quẻ Khôn – âm Thổ – tỳ","7":"quẻ Cấn – dương Thổ – dạ dày","0":"kỳ số – thêm sau mỗi số để tăng cường, sơ thông dương khí"};
+(function(){ const sel = document.getElementById("tlGrp"); [...new Set(TL.map(x=>x[0]))].forEach(g=>{ const o=document.createElement("option"); o.value=g; o.textContent=g; sel.appendChild(o); }); })();
+function renderTl(){
+  const q = unaccent(val("tlQ")).toLowerCase().trim(), g = val("tlGrp");
+  const words = q.split(/\s+/).filter(Boolean);
+  const L = TL.filter(x=>(!g || x[0]===g) && words.every(w=>unaccent(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(w)));
+  let h = head("Số trị liệu – chữ số phối chế", `${q?"Tìm: "+esc(val("tlQ"))+" · ":""}${g?esc(g)+" · ":""}${L.length} phương · Ngày lập ${today()}`);
+  if (!L.length) h += `<p class="warn">Không tìm thấy phương phù hợp. Thử từ khóa khác (VD: đau đầu, mất ngủ, họng, răng, dạ dày, cột sống, vai).</p>`;
+  const groups = [...new Set(L.map(x=>x[0]))];
+  groups.forEach((gr,i)=>{
+    h += sect(`${i+1}. ${gr}`, L.filter(x=>x[0]===gr).map(x=>`<div class="pc"><div class="hd"><b>${x[1]}</b></div>${x[2]?`<p class="small">${x[2]}</p>`:""}<p>Chữ số phối chế: <span class="digits" style="font-size:20px">${esc(x[3])}</span></p></div>`).join(""));
+  });
+  h += sect(`${groups.length+1}. Cách dùng và nguyên lý theo sách`, ul([
+    "Nhẩm thầm, miệng không phát ra tiếng; giữa các số dừng lại một chút biểu thị sự tạm dừng.",
+    "Nhẩm lúc nào cũng được nhưng phải tập trung tinh thần; trước khi ngủ là hiệu quả nhất.",
+    "Nếu xuất hiện tim đập nhanh, đau đầu hoặc ra mồ hôi thì dừng nhẩm ngay.",
+    "Một chứng có nhiều phương: phải chọn đúng phương ứng với chứng bệnh thì mới không gặp tác dụng phụ. Dấu \"/\" và các số (1), (2)… trong sách là các phương phối chế khác nhau.",
+    "Ý nghĩa chữ số trong phối chế: "+Object.keys(TL_NUM).map(k=>`<b>${k}</b> = ${TL_NUM[k]}`).join("; ")+"."
+  ]));
+  h += `<p class="small" style="margin-top:16px">Nội dung tóm lược chương "Năng lượng số nghiệm lý trị liệu". Đây là phương pháp dân gian, chỉ hỗ trợ tinh thần – không thay thế chẩn đoán và điều trị của bác sĩ. Khi đau nặng, kéo dài, sốt, chảy máu, chấn thương… cần đến cơ sở y tế.</p>`;
+  showRes("trilieu", h);
+}
+document.getElementById("frmTl").addEventListener("submit", e=>{ e.preventDefault(); renderTl(); });
+
+/* ---------- 16.5 12 ĐỊA CHI & 12 TRƯỜNG SINH (chương 12) ---------- */
+const GIAP = ["Chuột","Trâu","Hổ","Mèo","Rồng","Rắn","Ngựa","Dê","Khỉ","Gà","Chó","Lợn"];
+const DCSU = [
+  "Đại diện cho quân nhân, trộm cướp, nghề có tính di động, người không có chính kiến; cũng chủ về văn kiện cơ mật. Tý Thủy có thể gây đau chân, đau cẳng chân, phá tài; nhà gần nước dễ gặp họa liên quan đến nước hoặc thương tật như gãy xương.",
+  "Tượng trưng cho người hiền sĩ, quan chức, tính cách trung thực, chân thành; cũng đại diện cho thù oán, trù ếm. Liên quan đến nghề tài chính và quyền lực với biểu tượng ấn tín, văn thư.",
+  "Đại diện cho văn thư, tài năng, người thanh cao, người già có học thức, làm việc trong ngành liên quan đến bằng cấp; chủ yếu ảnh hưởng phần ngực, thắt lưng và hông.",
+  "Đại diện cho xe cộ, tàu thuyền, giao dịch, thông tin, môi giới hôn nhân, công sứ, tài xế (phi công, lái xe, lái tàu), tứ chi; về nhân sinh chủ văn thư, dễ mâu thuẫn với nữ giới; về sức khỏe liên quan cột sống cổ.",
+  "Biểu tượng của bác sĩ, y học, bốc tướng, dược phẩm; cũng thể hiện sự quật cường, háo chiến, liên quan đến nguy hiểm, kiện tụng, phẫu thuật, tai nạn và kết hôn hai lần.",
+  "Chủ về văn thư, thông tin và những nỗi lo sợ, đa nghi; tính hay giận hờn, không lý lẽ.",
+  "Đại diện cho văn thư, danh dự và thông tin hôn nhân; có thể dẫn đến tai họa về máu như huyết khối não, đột quỵ, tim mạch; thường có tham vọng về tài phú, đôi khi dính kiện tụng.",
+  "Đại diện cho ăn uống, rượu chè, da, cả độc dược (tác dụng phụ lớn); Mùi vượng giúp có tài ăn nói, môi giới hôn nhân, nghề đầu bếp; liên quan vấn đề tình cảm nữ giới, viêm khớp; Mùi kỵ khắc chủ háo chiến, hôn nhân không thuận.",
+  "Liên quan đến công việc truyền tải, quân cảnh, chính trị, pháp lý, người yêu võ thuật, vũ khí; cũng biểu thị sự hung ác, di chuyển nhiều, tai nạn xe cộ và thương tật.",
+  "Đại diện cho da, tứ chi; nữ giới thường trầm tĩnh, thanh cao; cũng chủ về tài chính, gương, đình viện, đồ trang trí; công cụ là dao lớn, vũ khí sắc bén.",
+  "Đại diện cho bác sĩ, bốc tướng, tăng đạo, người cô quả, người theo đạo Phật, đồ dùng Phật giáo; chủ về kẻ ác, xã hội đen, người thực thi pháp luật; bề ngoài có vẻ tốt nhưng bên trong không tốt; Mùi Tuất liên quan rối loạn tiêu hóa, dạ dày.",
+  "Đại diện cho phần thưởng; vượng thì chủ người lương thiện, không có chế ước thì chủ chuyện mờ ám, người không giữ bổn phận, nơi mờ ám, nhà vệ sinh, cống rãnh; chủ sự vọng tưởng; về cơ thể chủ huyết dịch, thận, bạch huyết, não, nước mắt, giấc ngủ."
+];
+const DCTP = {11:"niệu đạo, thận", 3:"10 ngón tay, bên trong gan", 1:"bụng, rốn, dạ dày", 4:"dạ dày, vai, ngực", 7:"dạ dày, cột sống", 10:"Mệnh Môn, mắt cá chân"};
+const TS_NAME = ["Trường Sinh","Mộc Dục","Quan Đới","Lâm Quan","Đế Vượng","Suy","Bệnh","Tử","Mộ","Tuyệt","Thai","Dưỡng"];
+const TS_TXT = [
+  "Giai đoạn khởi nguồn của vạn sự, như đứa trẻ sơ sinh mới chào đời – mọi thứ bắt đầu.",
+  "Thời kỳ thanh lọc, như trẻ sơ sinh được tắm rửa; sự vật chưa hoàn thiện, còn cần thời gian phát triển.",
+  "Như người đến tuổi thanh niên bắt đầu mặc áo mũ, sẵn sàng bước vào đời.",
+  "Sự trưởng thành, như người bước vào con đường làm quan, bắt đầu kiếm tiền nuôi gia đình.",
+  "Thời kỳ đỉnh cao, như người tráng niên với sự nghiệp huy hoàng, rực rỡ như mặt trời giữa trưa.",
+  "Đánh dấu sự suy yếu, sức khỏe suy giảm, vận thế bắt đầu thoái trào.",
+  "Thời điểm cơ thể bắt đầu xuất hiện bệnh tật, cần được điều trị, chăm sóc.",
+  "Vòng đời dừng lại, mọi sự vật kết thúc.",
+  "Trở về đất mẹ – sự vật trở về kho tàng chờ một sự hồi sinh mới.",
+  "Sự vật triệt để tan biến, không còn gì tồn tại.",
+  "Bắt đầu chu kỳ mới, thời kỳ thụ thai, vạn vật bắt đầu nảy mầm.",
+  "Thai nhi đã hình thành, vạn vật có hình dạng và đang được nuôi dưỡng."
+];
+const TS_CLS = ["g","p","g","g","g","p","b","b","p","b","p","p"];
+const TS_START = [11,6,2,9,2,9,5,0,8,3]; // Giáp Hợi, Ất Ngọ, Bính Dần, Đinh Dậu, Mậu Dần, Kỷ Dậu, Canh Tị, Tân Tý, Nhâm Thân, Quý Mão
+function tsStage(birthY, chi){ const c = canOf(birthY), st = TS_START[c]; return c%2===0 ? mod(chi-st,12) : mod(st-chi,12); }
+function ageGroup(age){ if (age<30) return {n:"thiếu niên – thanh niên", fear:[5], txt:"thiếu sợ Suy"}; if (age<60) return {n:"trung niên", fear:[7,9,10], txt:"trung niên sợ Tử, Tuyệt, Thai"}; return {n:"cao niên", fear:[4], txt:"lão sợ Đế Vượng"}; }
+function renderTs(view){
+  const bd = parseDate(val("tsBirth")); const by = bd && bd.y;
+  if (!by || by<1900 || by>2100){ showRes("truongsinh", `<p class="warn">Nhập năm sinh (VD 1979 hoặc 20/11/1979).</p>`); return; }
+  const vy = +(val("tsYear").match(/\d{4}/)||[NOW_Y])[0], name = val("tsName"), kh = view==="kh";
+  const c = canOf(by), duong = c%2===0, st = TS_START[c], age = vy - by, ag = ageGroup(age);
+  const sv = tsStage(by, chiOf(vy));
+  let h = head(kh?"Phiếu tư vấn 12 Trường Sinh":"Luận 12 Địa chi & 12 Trường Sinh", `${name?esc(name)+" · ":""}Sinh năm ${by} (${canChi(by)}) · Xem năm ${vy} (${canChi(vy)}) · Ngày lập ${today()}`);
+  h += sect("1. Thiên can năm sinh và điểm khởi Trường Sinh", `<p>Năm sinh <b>${canChi(by)}</b>: can <b>${CAN10[c]}</b> là <b>${duong?"dương can – đếm thuận":"âm can – đếm nghịch"}</b>; theo khẩu quyết, ${CAN10[c]} Trường Sinh tại <b>${CHI12[st]}</b>. Con giáp: ${CHI12[chiOf(by)]} (${GIAP[chiOf(by)]}).</p><p class="small">Sách: "Dương sinh âm tử, dương tử âm sinh" – nơi dương can Trường Sinh là nơi âm can Tử và ngược lại.</p>`);
+  const fear = ag.fear.includes(sv);
+  h += sect(`2. Năm ${vy}: giai đoạn ${TS_NAME[sv]}`, `<div class="detail ${TS_CLS[sv]==="g"?"good":TS_CLS[sv]==="b"?"bad":"pv"}"><b>${canChi(vy)} – ${TS_NAME[sv]}</b><p>${TS_TXT[sv]}</p></div>
+    <p>Năm ${vy} bạn ${age} tuổi – thuộc nhóm <b>${ag.n}</b>; sách: "<i>${ag.txt}</i>". ${fear?`<span class="warn">Năm này rơi đúng giai đoạn cần dè chừng – nên thận trọng sức khỏe, công việc lớn, giữ ổn định.</span>`:`<span class="ok">Năm này không rơi vào giai đoạn nhóm tuổi của bạn kiêng sợ.</span>`}</p>
+    <p class="small">Mốc tuổi chia nhóm (dưới 30 / 30–59 / từ 60) do app quy ước để áp dụng câu quyết, sách không ghi cụ thể.</p>`);
+  if (!kh) h += sect("3. Bảng 12 Trường Sinh theo địa chi", `<table><tr><th>Địa chi</th><th>Giai đoạn</th><th>Ý nghĩa</th></tr>${CHI12.map((ch,i)=>{ const s=tsStage(by,i); return `<tr class="${i===chiOf(vy)?"now":""}"><td><b>${ch}</b>${i===chiOf(vy)?"<br><span class='small'>năm xem</span>":""}${i===chiOf(by)?"<br><span class='small'>năm sinh</span>":""}</td><td><span class="tag ${TS_CLS[s]}">${TS_NAME[s]}</span></td><td>${TS_TXT[s]}</td></tr>`; }).join("")}</table>`);
+  const rows = []; for (let k=0;k<12;k++){ const y = vy+k, s = tsStage(by, chiOf(y)), a = y-by, g = ageGroup(a); rows.push(`<tr class="${k===0?"now":""}"><td>${y}</td><td>${canChi(y)}</td><td>${a}</td><td><span class="tag ${TS_CLS[s]}">${TS_NAME[s]}</span>${g.fear.includes(s)?' <span class="warn">⚠ '+g.txt+'</span>':""}</td></tr>`); }
+  h += sect(`${kh?3:4}. 12 năm tới`, `<table><tr><th>Năm</th><th>Can chi</th><th>Tuổi</th><th>Giai đoạn</th></tr>${rows.join("")}</table>`);
+  const yc = chiOf(vy), bc = chiOf(by);
+  h += sect(`${kh?4:5}. Địa chi chủ sự vật`, `<div class="detail pv"><b>Năm sinh – ${CHI12[bc]} (${GIAP[bc]}, chi ${bc%2===0?"dương":"âm"})</b><p>${DCSU[bc]}</p>${DCTP[bc]?`<p class="small">Bộ vị, tạng phủ: ${DCTP[bc]}.</p>`:""}</div>`+(yc!==bc?`<div class="detail pv"><b>Năm xem – ${CHI12[yc]} (${GIAP[yc]}, chi ${yc%2===0?"dương":"âm"})</b><p>${DCSU[yc]}</p>${DCTP[yc]?`<p class="small">Bộ vị, tạng phủ: ${DCTP[yc]}.</p>`:""}</div>`:"")+
+    (kh?"":`<p class="small">6 chi dương: Tý, Dần, Thìn, Ngọ, Thân, Tuất; 6 chi âm: Sửu, Mão, Tị, Mùi, Dậu, Hợi.</p>`));
+  if (!kh) h += sect("6. 12 Địa chi chủ sự vật (đầy đủ)", CHI12.map((ch,i)=>`<p><b>${ch} (${GIAP[i]})</b>: ${DCSU[i]}${DCTP[i]?` <span class="small">[Tạng phủ: ${DCTP[i]}]</span>`:""}</p>`).join(""));
+  h += `<p class="small" style="margin-top:16px">Nội dung tóm lược chương "12 Địa chi – 12 Trường Sinh" trong tài liệu Phong Thủy Số. Thuật số dân gian, chỉ nên dùng để tham khảo.</p>`;
+  showRes("truongsinh", h);
+}
+document.getElementById("frmTs").addEventListener("submit", e=>{ e.preventDefault(); renderTs((e.submitter && e.submitter.dataset.view) || "detail"); });
+
+/* ---------- 16.6 BẠCH CỬU TINH (chương 13) ---------- */
+const CTS = [null,
+  {n:"Nhất Bạch",t:"Tham Lang",h:"Thủy",q:"Khảm",d:"Bắc",cat:1, y:"Chủ trí tuệ, thông minh, tài năng nổi bật, thành tựu học hành, danh tiếng; cũng là sao đào hoa. Khi bất lợi: kiêu ngạo, xa cách, tổn thất; bệnh về máu, thận, tai, tiết niệu.", kv:"Sao cát: quản sự nghiệp, danh lợi, học vấn, tài phú, nhân duyên, đào hoa. Có thể đặt chum nước / cốc nước ở phương này để tăng sự nghiệp, tài vận, vận đào hoa."},
+  {n:"Nhị Hắc",t:"Cự Môn",h:"Thổ",q:"Khôn",d:"Tây Nam",cat:0, y:"Chủ phú quý về đất đai, nhân khẩu hưng vượng. Khi vận xấu: bệnh mãn tính, tranh tụng, ưu phiền, bất lợi cho phụ nữ mang thai, mâu thuẫn gia đình.", kv:"Sao bệnh: giữ yên tĩnh, tránh động thổ, không đặt bể cá, nước lưu động, cây cối; cửa lớn, giường ngủ, bếp ở đây dễ ảnh hưởng sức khỏe. Hóa giải bằng vật mang Kim như hồ lô để tiết Thổ khí."},
+  {n:"Tam Bích",t:"Lộc Tồn",h:"Mộc",q:"Chấn",d:"Đông",cat:0, y:"Chủ thừa kế gia nghiệp, phú quý công danh khi đắc lệnh. Khi bất lợi: khẩu thiệt thị phi, kiện tụng, trộm cắp, hiếu chiến.", kv:"Phương này dễ cãi vã, bất hòa, trẻ học kém, kiện tụng. Hóa giải bằng yếu tố Hỏa: thảm đỏ, đèn trường minh; hoặc cầu thạch anh tím, dây tết đỏ; giữ tâm thái bình hòa."},
+  {n:"Tứ Lục",t:"Văn Khúc",h:"Mộc",q:"Tốn",d:"Đông Nam",cat:1, y:"Đại diện sự nghiệp văn học, nghệ thuật, học thuật; quân tử thăng tiến. Khi vận xấu: phong thấp, ho hen.", kv:"Cát tinh chủ trí tuệ, học hành, nhân duyên. Đặt tháp Văn Xương hoặc bút Văn Xương ở phương này để lợi học hành, sự nghiệp."},
+  {n:"Ngũ Hoàng",t:"Liêm Trinh",h:"Thổ",q:"Trung cung",d:"Trung tâm",cat:0, y:"Chủ mệnh và thần, tính ổn định, không thích động. Khi bất lợi: tai họa liên miên, bệnh tật, tổn hại nhân khẩu, tâm lý căng thẳng.", kv:"Hung tinh mạnh nhất (lưu niên Quan Sát): tuyệt đối không động thổ, xây dựng, sửa chữa; tránh chum nước, bánh xe phong thủy. Dùng Kim để tiết chế: đồ đồng, thảm màu kim loại / xám bạc."},
+  {n:"Lục Bạch",t:"Vũ Khúc",h:"Kim",q:"Càn",d:"Tây Bắc",cat:1, y:"Chủ học hành, chức vị cao, uy quyền; khi vượng mang phú quý, con cháu hưng thịnh. Khi bất lợi: cô độc, kiện tụng, tổn thất tình cảm gia đình.", kv:"Cát tinh quyền uy: quý nhân phù trợ, thăng tiến, tài lộc, lợi cho nam giới. Đặt một bát nước sạch (nước tĩnh) ở trung tâm nhà để tăng năng lượng."},
+  {n:"Thất Xích",t:"Phá Quân",h:"Kim",q:"Đoài",d:"Tây",cat:0, y:"Chủ diễn thuyết, ẩm thực, nữ giới; khi cát mang sung túc. Khi hung: tranh chấp, mất mát tài sản, bệnh miệng họng, bất lợi phụ nữ trẻ.", kv:"Hung tinh chủ thị phi, phá tài, tiểu nhân, nhưng quản thiên tài – nên tiết chế chứ không khắc chế: đặt phong thủy luân, vật chứa nước, đồ trang trí màu đen (Thủy tiết Kim)."},
+  {n:"Bát Bạch",t:"Tả Phù",h:"Thổ",q:"Cấn",d:"Đông Bắc",cat:1, y:"Tài tinh: lợi phú quý công danh, tăng tài lộc, người tài xuất hiện, con cái hiếu thảo. Khi bất lợi: mất mát về người (nhất là trẻ nhỏ), thương tích xương cốt, xa quê.", kv:"Sao tài lộc: chủ phát tài, thăng quan, thêm nhân đinh, lập nghiệp, cưới hỏi thuận lợi. Đương lệnh vận 8 (2004–2023)."},
+  {n:"Cửu Tử",t:"Hữu Bật",h:"Hỏa",q:"Ly",d:"Nam",cat:1, y:"Sao Cát Khánh, mang thịnh vượng, phát tài nhanh. Khi bất lợi: tai họa bất ngờ, tổn thương mắt, bất lợi phụ nữ.", kv:"Sao hỷ khánh, đương lệnh vận 9 (2024–2043) – phương có Cửu Tử là phương vượng khí của thời vận hiện nay."}
+];
+const CT_ORDER = ["Trung cung","Càn","Đoài","Cấn","Ly","Khảm","Khôn","Chấn","Tốn"];
+const CT_DIR = {"Trung cung":"Trung tâm","Càn":"Tây Bắc","Đoài":"Tây","Cấn":"Đông Bắc","Ly":"Nam","Khảm":"Bắc","Khôn":"Tây Nam","Chấn":"Đông","Tốn":"Đông Nam"};
+const CT_GRID = [["Tốn","Ly","Khôn"],["Chấn","Trung cung","Đoài"],["Cấn","Khảm","Càn"]];
+const wrap9 = n => mod(n-1,9)+1;
+const yearStar = y => wrap9(11 - mod(y,9));
+const vanOf = y => mod(Math.floor((y-1864)/20),9)+1;
+function flyMap(c){ const m = {}; CT_ORDER.forEach((q,i)=>m[q]=wrap9(c+i)); return m; }
+function monthStar(y, m){ const ch = chiOf(y); const st = [0,6,3,9].includes(ch) ? 8 : [4,10,1,7].includes(ch) ? 5 : 2; return wrap9(st-(m-1)); }
+function jdn(y,m,d){ const a=Math.floor((14-m)/12), yy=y+4800-a, mm=m+12*a-3; return d+Math.floor((153*mm+2)/5)+365*yy+Math.floor(yy/4)-Math.floor(yy/100)+Math.floor(yy/400)-32045; }
+function dayCanChi(y,m,d){ const i = mod(jdn(y,m,d)+49,60); return {can:i%10, chi:i%12}; }
+function afterWinter(m,d){ return (m===12 && d>=22) || m<6 || (m===6 && d<21); }
+function hourStars(y,m,d){
+  const ch = dayCanChi(y,m,d).chi, aw = afterWinter(m,d);
+  const g = [0,6,3,9].includes(ch) ? 0 : [4,10,1,7].includes(ch) ? 1 : 2;
+  const s0 = aw ? [1,4,7][g] : [9,6,3][g];
+  return {ch, aw, s0, L: CHI12.map((c,h)=>wrap9(aw ? s0+h : s0-h))};
+}
+const ctTag = s => `<span class="tag ${CTS[s].cat?"g":"b"}">${CTS[s].n}</span>`;
+function gridHTML(c){
+  const fm = flyMap(c);
+  return `<div class="lsgrid">${CT_GRID.flat().map(q=>{ const s=fm[q]; return `<div class="${CTS[s].cat?"g":"b"}"><span class="small">${q} · ${CT_DIR[q]}</span><b>${s}</b>${CTS[s].n}<br><span class="small">${CTS[s].h}</span></div>`; }).join("")}</div>`;
+}
+function renderCt(view){
+  const y = +(val("ctYear").match(/\d{4}/)||[NOW_Y])[0], mon = +val("ctMonth") || 0, kh = view==="kh";
+  const dt = parseDate(val("ctDate")), by = (val("ctBirth").match(/\d{4}/)||[])[0], gender = val("ctGender");
+  const c = yearStar(y), fm = flyMap(c), van = vanOf(y), vs = CTS[van];
+  const where = s => CT_ORDER.find(q=>fm[q]===s);
+  let h = head(kh?"Phiếu tư vấn Cửu tinh":"Luận Bạch Cửu Tinh", `Năm ${y} (${canChi(y)})${mon?" · tháng "+mon+" âm lịch":""}${dt&&dt.d?" · ngày "+dt.d+"/"+dt.m+"/"+dt.y:""} · Ngày lập ${today()}`);
+  h += sect("1. Tam nguyên cửu vận", `<p>Năm ${y} thuộc <b>vận ${van}</b> (${1864+20*Math.floor((y-1864)/20)}–${1883+20*Math.floor((y-1864)/20)}) – <b>${vs.n} ${vs.t} (${vs.h})</b> đương lệnh, quẻ ${vs.q}, phương ${vs.d}. Sao đương lệnh là vượng tinh: phát ra quái khí mạnh nhất, chế ước toàn bộ khí trường và quyết định vượng suy của thời vận.</p>${kh?"":`<p class="small">Mỗi tinh chi phối 20 năm; 3 vận = 1 nguyên 60 năm; thượng – trung – hạ nguyên = 180 năm. Vận 7 Đoài Kim 1984–2003, vận 8 Cấn Thổ 2004–2023, vận 9 Ly Hỏa 2024–2043.</p>`}`);
+  h += sect(`2. Lưu niên phi tinh năm ${y}`, `<p>Sao nhập trung cung năm ${y}: ${ctTag(c)} <b>${CTS[c].t}</b> (${CTS[c].h}) – sao đương lệnh của năm. ${CTS[c].y}</p>${gridHTML(c)}
+    <ul class="notes">
+      <li class="warn">Ngũ Hoàng bay đến <b>${where(5)}</b> (hướng ${CT_DIR[where(5)]}) – phương hung nhất năm: không động thổ, sửa chữa; hóa giải bằng Kim.</li>
+      <li class="warn">Nhị Hắc (sao bệnh) ở <b>${where(2)}</b> (${CT_DIR[where(2)]}); Tam Bích (thị phi) ở <b>${where(3)}</b> (${CT_DIR[where(3)]}); Thất Xích (phá tài, thị phi) ở <b>${where(7)}</b> (${CT_DIR[where(7)]}).</li>
+      <li class="ok">Phương cát: ${[9,8,1,6,4].map(s=>`${CTS[s].n} ở ${where(s)} (${CT_DIR[where(s)]})`).join("; ")}.${van===9?" Cửu Tử là vượng khí của vận 9 hiện nay.":""}</li>
+    </ul>`);
+  if (!kh) h += sect("3. Ý nghĩa và cách khai vận từng phương năm "+y, CT_ORDER.map(q=>{ const s=fm[q]; return `<div class="detail ${CTS[s].cat?"good":"bad"}"><b>${q} (${CT_DIR[q]}) – ${CTS[s].n} ${CTS[s].t}</b><p>${CTS[s].kv}</p></div>`; }).join(""));
+  let n = kh?3:4;
+  if (by){
+    const kua = kuaOf(+by, gender);
+    if (kua){ const q = kua.cung==="Khảm"?"Khảm":kua.cung; const s = fm[q];
+      h += sect(`${n++}. Cung mệnh của bạn`, `<p>Sinh năm ${by} (${gender==="nu"?"nữ":"nam"}): Tam nguyên mệnh cung <b>${kua.cung}</b> – hành ${kua.hanh} – <b>${kua.nhom} tứ mệnh</b>. Năm ${y}, phương ${CT_DIR[q]} (cung ${q}) có ${ctTag(s)} bay đến.</p><p>${CTS[s].kv}</p><p class="small">Sách lấy ví dụ: năm Tam Bích (Mộc, quẻ Chấn) đương lệnh thì người Đông tứ mệnh gặp nhiều may mắn – năm ${y} sao trung cung là ${CTS[c].n} (quẻ ${CTS[c].q}${c!==5?", thuộc "+(["Khảm","Chấn","Tốn","Ly"].includes(CTS[c].q)?"Đông":"Tây")+" tứ trạch":""}).</p>`);
+    }
+  }
+  if (mon){
+    const ms = monthStar(y, mon);
+    h += sect(`${n++}. Lưu nguyệt phi tinh – tháng ${mon} âm lịch năm ${y}`, `<p>Năm ${CHI12[chiOf(y)]} – tháng Giêng khởi ${CTS[monthStar(y,1)].n}, đếm nghịch → tháng ${mon}: ${ctTag(ms)} <b>${CTS[ms].n}</b> nhập trung cung. ${CTS[ms].y}</p>${kh?"":gridHTML(ms)}<p>Ngũ Hoàng tháng này ở <b>${CT_DIR[CT_ORDER.find(q=>flyMap(ms)[q]===5)]}</b>; Cửu Tử ở <b>${CT_DIR[CT_ORDER.find(q=>flyMap(ms)[q]===9)]}</b>.</p>`);
+  }
+  if (dt && dt.d){
+    const hs = hourStars(dt.y, dt.m, dt.d), dc = dayCanChi(dt.y, dt.m, dt.d);
+    h += sect(`${n++}. Lưu thời phi tinh – ngày ${dt.d}/${dt.m}/${dt.y}`, `<p>Ngày <b>${CAN10[dc.can]} ${CHI12[dc.chi]}</b>, ${hs.aw?"sau Đông Chí (đếm thuận)":"sau Hạ Chí (đếm nghịch)"}: giờ Tý ${CTS[hs.s0].n} nhập trung.</p><table><tr><th>Giờ</th><th>Sao nhập trung</th><th>Tính chất</th></tr>${hs.L.map((s,i)=>`<tr><td>${CHI12[i]} (${String(mod(23+2*i,24)).padStart(2,"0")}h–${String(mod(1+2*i,24)).padStart(2,"0")}h)</td><td>${ctTag(s)}</td><td>${CTS[s].cat?"Giờ có cát tinh":"Giờ có hung tinh – việc quan trọng, đi xa nên cân nhắc"}</td></tr>`).join("")}</table><p class="small">Sách: ngày Tý Ngọ Mão Dậu giờ Tý khởi Nhất Bạch (sau Đông Chí) / Cửu Tử (sau Hạ Chí); Thìn Tuất Sửu Mùi khởi Tứ Lục / Lục Bạch; Dần Thân Tị Hợi khởi Thất Xích / Tam Bích. App lấy Đông Chí ≈ 22/12, Hạ Chí ≈ 21/6. Phần lưu nhật phi tinh trong bản scan không đọc được bảng nên app chưa tính sao của ngày. Sách nhắc: trước khi đi xa bằng xe, tàu, máy bay nên tra ngày giờ, thấy bất lợi có thể đổi lịch.</p>`);
+  }
+  if (!kh) h += sect(`${n++}. Ý nghĩa tượng trưng của Cửu tinh`, `<table><tr><th>Sao</th><th>Ngũ hành · phương</th><th>Ý nghĩa</th></tr>${CTS.slice(1).map((s,i)=>`<tr><td>${ctTag(i+1)} ${s.t}</td><td>${s.h} · ${s.d}</td><td>${s.y}</td></tr>`).join("")}</table><p class="small">Ngũ hành sinh khắc: Thủy sinh Mộc, Mộc sinh Hỏa, Hỏa sinh Thổ, Thổ sinh Kim, Kim sinh Thủy; Thủy khắc Hỏa, Hỏa khắc Kim, Kim khắc Mộc, Mộc khắc Thổ, Thổ khắc Thủy.</p>`);
+  h += `<p class="small" style="margin-top:16px">Nội dung tóm lược chương "Bạch Cửu Tinh luận cát hung" trong tài liệu Phong Thủy Số. Năm phong thủy tính từ Lập Xuân (khoảng 4/2). Thuật số dân gian, chỉ nên dùng để tham khảo.</p>`;
+  showRes("cuutinh", h);
+}
+(function(){ const s = document.getElementById("ctMonth"); for (let m=1;m<=12;m++){ const o=document.createElement("option"); o.value=m; o.textContent="Tháng "+m+(m===1?" (Giêng)":m===12?" (Chạp)":""); s.appendChild(o); } })();
+document.getElementById("frmCt").addEventListener("submit", e=>{ e.preventDefault(); renderCt((e.submitter && e.submitter.dataset.view) || "detail"); });
+["tsYear","ctYear"].forEach(id=>{ const e=document.getElementById(id); if (e && !e.value) e.placeholder = String(NOW_Y); });
 </script>
 
 <script>
