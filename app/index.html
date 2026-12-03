@@ -1041,6 +1041,7 @@ function render(s, gender, startYear, opt){
     <div class="meta">Phương pháp Phong Thủy Số · Giới tính chủ số: ${gtxt}${startYear?` · Năm bắt đầu dùng: ${startYear}`:""} · Ngày lập: ${dstr}</div>`;
   document.getElementById("aFoot").innerHTML = `Nội dung tóm lược từ tài liệu Phong Thủy Số. Cách tính mỗi cặp ứng với một năm do người dùng thiết lập. Thuật xem số dân gian, chỉ nên dùng để tham khảo.`;
   document.getElementById("articleKH").innerHTML = buildKH({s,P,n,R,cnt,strength,order,combos,specials,last,tail3,lab,gender,startYear,opt,JOB,pretty,dstr,ccKH: TTX?TTX.kh:"", ttb: TTB});
+  if (typeof richPhoneApply==="function") richPhoneApply(s, R, opt, gender);
   if (typeof deepPhoneApply==="function") deepPhoneApply(s, R, opt, gender, TTX, JOB);
   CURRENT = {pretty, file: "PhanTich_"+full, fileKH: "BaoCao_"+full};
   setView(opt.view||"detail");
@@ -1803,7 +1804,7 @@ function renderTT(view){
     if (name && typeof nameSdtSection==="function"){ const ns = nameSdtSection(view, null); if (ns){ showRes("tt", head(view==="kh"?"BÁO CÁO NĂNG LƯỢNG HỌ TÊN":"LUẬN GIẢI HỌ TÊN", `${view==="kh"?"Khách hàng":"Họ tên"}: <b>${esc(name)}</b> · Ngày lập: ${today()}`) + ns + foot); return; } }
     showRes("tt", `<p class="warn">Nhập số căn cước hoặc ngày sinh đầy đủ (ngày/tháng/năm).</p>`); return;
   }
-  if (view==="kh"){ showRes("tt", ttKH(cc, bda, bd, kua, g, name)); return; }
+  if (view==="kh"){ let hk = ttKH(cc, bda, bd, kua, g, name); const PP = cc ? cc.P : (bda ? bda.P : null); if (PP && typeof deepKHAspects==="function") hk = deepInsertKH(hk, "Chi tiết tính cách – công việc – tình cảm theo bản mệnh", deepKHAspects(PP)); showRes("tt", hk); return; }
   let h = head("LUẬN GIẢI SỐ TIÊN THIÊN", `${name?`Họ tên: <b>${esc(name)}</b> · `:""}${cc?`Căn cước: <b>${esc(cc.s)}</b> · `:""}${bd?`Ngày sinh: <b>${esc(val("birth"))}</b> · `:""}Ngày lập: ${today()}`);
   h += sect("1. Mệnh cách tiên thiên", ttProfileHTML(cc, bda, g?kua:null, g) + (!g && bd ? `<p class="small">Chọn giới tính để tính cung mệnh.</p>`:""));
   if (cc){
@@ -1822,6 +1823,7 @@ function renderTT(view){
     const je = jobElement(job);
     h += sect("4. Nghề nghiệp theo ngũ hành", je ? (()=>{ const r=relation(kua.hanh, je.el); return `<p>Nghề "${esc(job)}" thuộc hành <b>${je.el}</b>; cung mệnh ${kua.cung} hành <b>${kua.hanh}</b> → <span class="tag ${r[2]}">${r[0]}</span>: ${r[1]}.</p><p class="small">Sách: so ngũ hành của người với ngũ hành của nghề để biết nghề có thích hợp hay không.</p>`; })() : `<p>Chưa nhận diện được ngũ hành của nghề này.</p>`);
   }
+  if (typeof deepStarsSect==="function"){ if (cc) h += deepStarsSect("Chân dung bản mệnh theo các sao trong căn cước", cc.P, false); else if (bda) h += deepStarsSect("Chân dung theo các sao trong ngày sinh", bda.P, false); }
   h += foot;
   showRes("tt", h);
 }
@@ -3803,12 +3805,14 @@ function deepPhoneApply(s, R, opt, gender, TTX, JOB){
 function deepGenericHTML(s, P, o){
   if (!P || !P.length) return "";
   const D = deepAnalyze(s, P, o);
-  return deepSect("Luận chuyên sâu theo tài liệu", deepDetailHTML(D, P, o));
+  return deepSect("Luận chuyên sâu theo tài liệu", deepDetailHTML(D, P, o)) + (typeof deepStarsSect==="function" ? deepStarsSect("Ý nghĩa chi tiết các sao trong dãy", P, true) : "");
 }
 function deepGenericKH(html, s, P, o){
   if (!P || !P.length) return html;
   const D = deepAnalyze(s, P, o);
-  return deepInsertKH(html, "Lưu ý chuyên sâu", deepKHHTML(D, o));
+  html = deepInsertKH(html, "Lưu ý chuyên sâu", deepKHHTML(D, o));
+  if (typeof deepKHStars==="function") html = deepInsertKH(html, "Đặc điểm theo năng lượng của dãy số", deepKHStars(P, 3));
+  return html;
 }
 /* Chọn số: trừ điểm theo Huyền cơ */
 function deepPenalty(s, R){
@@ -3822,6 +3826,324 @@ function deepPenalty(s, R){
   if (D.allCat) p += 4;
   return {p, D};
 }
+</script>
+
+<script>
+/* ================= PHẦN 11: LUẬN CHI TIẾT TỪNG CẶP – TỪNG SAO (chương 4 sách + tài liệu bài giảng) ================= */
+const SDEEP = {
+TY:{
+  tq:"Thiên Y (Thổ) chủ về tài lộc lớn và hôn nhân. Người mang Thiên Y thông minh, trí tuệ sắc sảo, giỏi văn chương, thiện lương, hào phóng, luôn sẵn lòng giúp người. Từ trường được xem là mạnh mẽ và may mắn hơn hẳn các số khác: thường có nền tảng gia đình tốt, phong thái uy nghi; nữ toát lên vẻ thanh thoát, dịu dàng, sang trọng.",
+  nc:"Thiện lương, thông minh, hào phóng, không so đo tính toán; đơn thuần, không có tâm cơ nên dễ bị lợi dụng, đôi khi thiếu chủ kiến và thiếu quyết đoán. Quan hệ xã hội rất rộng, được nhiều người quý mến; giác quan thứ sáu mạnh, hay mang vận may cho người xung quanh.",
+  uu:["Thông minh, thiện lương, tâm hồn rộng mở, có khả năng tạo thành tựu lớn.","Chính tài: công việc chính đáng, ổn định, thu nhập tốt, tài lộc đến từ tám phương.","Chính đào hoa: dễ gặp người bạn đời lý tưởng, đồng hành suốt đời.","Giỏi giao tiếp, khéo léo, nhân ái, không ích kỷ tư lợi nên nhiều bạn bè, nhiều người giúp."],
+  kh:["Quá thiện lương, đơn thuần, không chủ kiến mạnh nên dễ bị lừa gạt, mất tiền bạc.","Không quá quan tâm tiền bạc vì không thiếu thốn, dễ bỏ lỡ các cơ hội tài chính nhỏ.","Người cầu tài từ Thiên Y mà lòng không thiện dễ gặp cảnh \"cầu một mất mười\".","Thiên Y quá nhiều thì \"vật cực tất phản\": tiền khó kiểm soát, đầu óc luôn bận vì tiền, dễ nhiều mối tình, ly hôn, bạo phát bạo tàn."],
+  sn:"Dễ làm nên sự nghiệp lớn: trở thành ông chủ hoặc cánh tay đắc lực cho lãnh đạo, có công trạng, địa vị cao, được người khác nhờ cậy. Làm việc chân thành, giữ chữ tín nên ở công ty dễ được trọng dụng; tự mở công ty thì được nhân viên yêu mến. Nghề hợp: giáo sư, luật sư, doanh nhân, bảo hiểm, văn hóa nghệ thuật, văn chương, tôn giáo – mệnh lý.",
+  tai:"Thu hút tài lộc từ nhiều nguồn: chính tài, thiên tài; chi tiêu hào phóng. Không cần lo về tài vận nhưng cần biết khai thác đúng chỗ và biết điểm dừng sau khi kiếm được tiền. Tiền nhiều hay ít tùy cấp năng lượng: cặp mạnh kiếm tiền lớn, cặp yếu là nguồn nhỏ nhưng đều đặn.",
+  tinh:"Chính đào hoa, dễ gặp đối tượng lý tưởng, hôn nhân hạnh phúc, tình cảm ngọt ngào, được xem là hình mẫu trong gia đình. Tài phú và tình cảm ổn định không tách rời – đối tốt với vợ/chồng thì tài lộc càng bền. Vì đơn thuần nên đôi khi thiếu chủ kiến trong tình cảm.",
+  tinh0:"Chưa có người yêu: tìm được đối tượng lý tưởng rất dễ, nhân duyên nở rộ – nên mạnh dạn tiếp cận.",
+  tinh1:"Đang yêu: tình cảm ngọt ngào nhất, là thời điểm lý tưởng để kết hôn; bỏ lỡ thì khó gặp lại vận tương tự.",
+  tinh2:"Đã kết hôn: hôn nhân đạt đỉnh hạnh phúc, viên mãn; khó khăn trước đó được hóa giải. Người đã kết hôn cần giữ gìn, tránh người thứ ba khi Thiên Y quá vượng.",
+  sk:"Huyết áp, tuần hoàn máu, mỡ máu, tai – mắt – mũi, chóng mặt, đau đầu; Thiên Y quá cường có thể dẫn tới tắc nghẽn máu, tim, đột quỵ (Thổ quá mạnh khắc Thủy – huyết dịch). Người lớn tuổi càng cần lưu ý.",
+  qn:"Mối quan hệ hùng hậu, thường được trưởng bối và bạn bè giúp đỡ.",
+  gt:"Mang năng lượng hòa bình, vô tư giúp bạn bè, nhưng vì không có tâm cơ nên dễ bị \"đảo khách thành chủ\" và dễ tổn thương.",
+  hoc:"Thông minh, hứng thú với tôn giáo – mệnh lý, nhất là khi đi cùng Phục Vị; học mệnh lý rất dễ.",
+  dt:"\"Được Thần Y trên trời bảo vệ\" – mang phúc báo và trí tuệ khai sáng, nhưng cũng là nơi đưa đến nhiều thử thách.",
+  nv:"Càn Long, George Washington, Einstein."},
+SK:{
+  tq:"Sinh Khí (Mộc) – từ trường của quý nhân, niềm vui và sự lạc quan. Người mang Sinh Khí luôn có quý nhân phù trợ, thanh danh tốt, hài lòng với số phận; gặp khó khăn có quý nhân giúp vượt qua, có cơ hội \"khởi tử hồi sinh\". Đây cũng là từ trường may mắn về tiền bạc và là giai đoạn lý tưởng để đính hôn, gặp người tình lý tưởng.",
+  nc:"Lạc quan, sáng sủa, nhìn thoáng mọi chuyện, tùy duyên, không so đo, không cưỡng cầu; thích giúp người, nhiều bạn bè, sống an nhàn; làm việc gì cũng chuyên tâm. Mặt trái: không có chủ kiến, thiếu chí tiến thủ, dễ bị lừa, tương đối lười, hay bị bạn bè liên lụy.",
+  uu:["Lấy tâm bình tĩnh đối đãi khó khăn, gặp sao yên vậy, chuyển nguy thành an.","Quý nhân nhiều, gặp hung hóa cát; giỏi hóa giải bế tắc, cân đối tình huống, làm được việc tưởng như bất khả thi.","EQ cao, giỏi giao tiếp, kết nối, thường đóng vai người giảng hòa.","Vận khí vượng – nhiều người trúng giải thưởng lớn có từ trường này; mang may mắn cho cả người xung quanh."],
+  kh:["Tâm ý không mạnh, nhiều ý đồ nhưng không kiên trì.","Thiếu tham vọng, dễ dựa dẫm ỷ lại vào quý nhân mà dừng phát triển; nhiều mối nhân mạch quấn thân cũng là khởi đầu của rắc rối.","Quá hào phóng dễ khiến người bên cạnh ghen ghét, đố kỵ.","Sinh Khí quá nhiều sẽ \"tất phản\": lười biếng, buông xuôi, mất năng lực nội hàm, thỏa mãn hiện trạng."],
+  sn:"Có nhiều quý nhân, gặp dữ hóa lành, công việc suôn sẻ, thuận buồm xuôi gió. Hợp công việc xã hội, PR, đối ngoại, kết nối; nhiều Sinh Khí thì có lợi trong đầu tư; cũng hợp ngành ẩm thực. Lòng cầu tiến chưa đủ mạnh.",
+  tai:"Gặp may về tài chính: tiền từ quý nhân, tiền bất ngờ, trúng thưởng – phần lớn là tài ngoài ý muốn. Tiêu tiền thoáng tay, nhất là chi cho bạn bè, không có khái niệm quản lý tài chính nên khó giữ tiền.",
+  tinh:"Tình cảm theo nguyên tắc tùy duyên, không so đo thiệt hơn, giữ quan hệ hài hòa, hôn nhân ngọt ngào; EQ cao giúp giải quyết êm đẹp các rắc rối tình cảm, gia đình. Khi hôn nhân gặp khó, Sinh Khí mang lại sự thuận lợi, êm ấm.",
+  tinh0:"Chưa có đối tượng: thản nhiên, không cưỡng cầu, nhưng sẽ có người đặc biệt xuất hiện khiến bất ngờ.",
+  tinh1:"Đang yêu: cảm nhận rõ sự ngọt ngào, mâu thuẫn cũ được hóa giải; tuy vậy đây chưa hẳn là lúc lý tưởng để kết hôn, chỉ là giai đoạn gặp đúng người.",
+  tinh2:"Đã kết hôn: vợ chồng hỗ trợ lẫn nhau, tận hưởng tình yêu ngọt ngào.",
+  sk:"Dạ dày, ruột (Mộc vượng khắc Thổ); ngoài ra tai, mắt, mũi, tim, tâm thần. Khi bệnh thường hời hợt, không thích đi viện.",
+  qn:"Vận quý nhân rất tốt, nhiều bạn bè giúp đỡ, nhân duyên rộng mở.",
+  gt:"Tùy duyên, bình thản, lý tính; gặp xung đột có thể hóa giải tự nhiên. Sinh Khí quá nhiều lộ ra thiếu chủ kiến, thiếu cầu tiến.",
+  hoc:"Học tập toàn diện, tiếp nhận thông tin mới nhanh, có tài nói chuyện về mọi chủ đề.",
+  dt:"Sinh Khí đi với số 0 dễ thành tin xấu về tiểu nhân (VD 104, 607): tài chính bị thắt chặt. \"Gặp cát ắt cát, gặp hung hóa giải hung\".",
+  nv:"Quách Đông Lâm, Columbus, Newton, Lincoln."},
+DN:{
+  tq:"Diên Niên (Kim) – từ trường của năng lực, sự nghiệp và địa vị vững chắc nhất. Mang đặc điểm cường thế, phán đoán mạnh, tính cách \"đại nam tử / đại nữ tử\": ý chí kiên cường nhưng ẩn chứa sự mềm lòng, phong thái đại tướng, độc lập đối diện thử thách, trách nhiệm và chính nghĩa rất cao.",
+  nc:"Trách nhiệm cao, dám nghĩ dám làm, lương thiện nhưng cứng rắn, kiên định; cường thế, đôi khi cố chấp, coi trọng thể diện, tâm thái \"lão đại\"; luôn bận rộn, sâu thẳm bên trong có lòng từ bi. Thích tĩnh lặng, tự lập, \"thà thiếu còn hơn làm ẩu\".",
+  uu:["Lãnh đạo bẩm sinh, IQ cao, năng lực tổ chức và chuyên môn vượt trội, một mình gánh được phần việc lớn.","Phán đoán sắc bén, quyết đoán, chín chắn; xử lý mọi việc công bằng, chính đáng.","Sức chịu đựng và thể lực bền bỉ, sức đề kháng mạnh, thường sống thọ.","Kiếm tiền giỏi và giữ tài sản rất tốt; được ông chủ lớn tin dùng."],
+  kh:["Khó tiếp nhận ý kiến người khác, chủ quan, ít linh hoạt, khó thích ứng thay đổi.","Cái tôi lớn, muốn người khác theo ý mình; yêu cầu hoàn hảo theo tiêu chuẩn của mình.","Thiếu lãng mạn, đôi khi gia trưởng, bảo thủ gây nuối tiếc.","Tự trách, áp lực lớn, lao tâm không ngừng; chưa hiểu chữ \"thu liễm\", dễ tự rước thị phi khi phô trương quyền lực."],
+  sn:"Năng lực chuyên môn cao, hợp làm lãnh đạo, quản lý, chuyên gia, kỹ thuật; phong cách chủ động, tự làm, không nhờ vả. Luôn được lãnh đạo tin tưởng, sự nghiệp ổn định, tiền đồ rộng mở; áp lực công việc lớn khiến luôn bận rộn. Từ trường Diên Niên cho biết người đó đang làm gì, giữ vị trí gì.",
+  tai:"Cố gắng kiếm tiền và rất giỏi giữ tài sản, tính toán từng đồng (\"thiết công kê\"), không chi vô bổ; nhưng việc đã xác định là cần thì chi bao nhiêu cũng chi. Tài vận bền vững, ít thất thoát; đôi khi bị cho là keo kiệt.",
+  tinh:"Chân thành, chuyên nhất, không lừa dối, yêu cầu cao với bạn đời, coi trọng chất lượng hơn số lượng; danh dự, chủ quyền, chung thủy rất quan trọng; muốn làm chủ và bảo vệ gia đình. Kết cấu số không hài hòa thì có thể gia trưởng, nghe lời mẹ, cầu toàn, cứng nhắc.",
+  tinh0:"Chưa có đối tượng: khó tìm hơn người khác vì mải mê sự nghiệp, dễ bỏ lỡ tình yêu ngay trước mắt – nên buông bỏ công việc một chút.",
+  tinh1:"Đang yêu: đã chọn ai thì người đó là duy nhất, trung thành, không lăng nhăng.",
+  tinh2:"Đã kết hôn: giữ vai trò chủ đạo, gia đình có việc là người đứng ra giải quyết đầu tiên; ít nghe ý kiến người khác. Nữ không nên dùng 19, 91 vì năng lượng quá mạnh dễ ảnh hưởng hôn nhân.",
+  sk:"Cổ, vai, gáy, hông eo, hệ thần kinh, tim mạch; khó ngủ, rụng tóc, suy giảm tinh thần do gánh trách nhiệm và áp lực (Kim quá mạnh khắc Mộc – thần kinh, tóc).",
+  qn:"Quen tự làm mọi việc nên ít quý nhân hỗ trợ, phần lớn tự thân vận động.",
+  gt:"\"Duy chỉ mình là độc tôn\": cường thế trong giao tiếp nhưng bác ái, luôn giúp người yếu thế; cần học cách biết khi nào thu lại, khi nào buông bỏ. Diên Niên là sao duy nhất chế ngự được Lục Sát.",
+  hoc:"Độc lập tự chủ, khả năng tổ chức, sáng tạo, đánh giá xuất sắc; chỉ số học tập thường rất cao.",
+  dt:"Số đuôi Diên Niên giúp kéo dài tuổi thọ. Diên Niên nằm trong cách cục phá giải hung họa rất lớn khi cả dãy hài hòa.",
+  nv:"Hạng Vũ (Tây Sở Bá Vương), Đổng Minh Châu."},
+PV:{
+  tq:"Phục Vị (Mộc) – từ trường của sự chờ đợi, duy trì và \"thiên tài ẩn mình\": như núi lửa âm ỉ, ngọa hổ tàng long, tích lũy năng lượng chờ thời. Khi được khai mở đúng cách thì tỏa sáng, kiếm tiền rất mạnh, năng lực nội hàm đạt đỉnh; khi quá cường thì bảo thủ, trì trệ. Phục Vị \"gặp cát thì cát, gặp hung thì hung\".",
+  nc:"Kiên nhẫn, nghị lực phi thường nhưng lì lợm, bảo thủ, cố chấp, hay mâu thuẫn nội tâm; suy nghĩ cẩn thận nhưng bị động, thiếu cảm giác an toàn, sợ mạo hiểm, sợ tổn thất. Bề ngoài ôn hòa, hài hước, dễ gần, biết lắng nghe; trách nhiệm với gia đình rất cao.",
+  uu:["Nhẫn nại phi thường, tiềm năng ẩn giấu – khi cơ hội đến có thể bứt phá như \"hắc mã\".","Phân tích, suy xét logic giỏi, ngồi nghiên cứu hàng giờ không mệt.","Khi năng lượng được khai mở dễ đạt đỉnh cao về tài chính, hôn nhân, sự nghiệp.","Chung thủy, ít vướng quan hệ bên ngoài."],
+  kh:["Khó thay đổi, lặp lại cách cũ, khó quyết định, lưỡng lự, đôi khi quyết vội để tìm an toàn dẫn tới sai lầm.","Quá chờ đợi, không dám hành động nên bỏ lỡ nhiều cơ hội.","Rất nhạy cảm khi bị xem thường, không thích bị giảng đạo lý hay ép buộc.","Phục Vị quá nhiều (tứ quý, ngũ quý…) dễ trì trệ, kiếm tiền vất vả."],
+  sn:"Tuân thủ quy tắc, làm theo hệ thống có sẵn; hợp công việc ổn định, công vụ, tổ chức sự nghiệp, nghiên cứu dài hạn, văn phòng cần tập trung lâu. Phải \"dùng thời gian đổi lấy không gian\": tranh thủ trau dồi chuyên môn, tư duy chiến lược trong lúc chờ thời.",
+  tai:"Thích thu nhập cố định, lương ổn định, thu nhập thụ động; không mong phát đạt đột ngột, chỉ cần giữ được tài sản; rất ngại đầu tư mạo hiểm. Khi Phục Vị nằm trong cục năng lượng quý cát thì tài vận có thể thăng hoa bất ngờ.",
+  tinh:"Cần cảm giác an định; chỉ một chút biến động là bất an, nghĩ tới điều tồi tệ nhất và tự khép lòng như cây xấu hổ. Không chủ động bày tỏ nên dễ yêu thầm, yêu đơn phương. Khi đã yên tâm thì rất chung thủy, ít có tình cảm mới.",
+  tinh0:"Chưa có người yêu: trong giai đoạn Phục Vị rất khó tiến tới hôn nhân; nếu kết hôn thường do tác động bên ngoài (mai mối, gia đình sắp xếp…). Sách khuyên không nên kết hôn khi gặp Phục Vị.",
+  tinh1:"Đang yêu: cần đối phương kiên nhẫn, dịu dàng, gửi yêu thương thường xuyên để họ mở lòng.",
+  tinh2:"Đã kết hôn: quan hệ vợ chồng êm đềm nhưng dễ nhạt vì thiếu tương tác.",
+  sk:"Tim, não, lo âu, bệnh mãn tính tiềm ẩn – bệnh thường âm thầm, phát hiện muộn, khi phát thì nặng.",
+  qn:"Quý nhân quan trọng nhất là người thân trong gia đình.",
+  gt:"Cần khích lệ, khen thưởng thay vì chỉ trích; phải làm gương để họ tin; không ép buộc được.",
+  hoc:"Giỏi phân tích, suy luận logic, nghiên cứu; khó với việc đòi hỏi thay đổi nhanh.",
+  dt:"Số 0 mang tính ẩn, số 5 mang tính hiển lộ; trong số điện thoại tốt nhất tránh số 0, nhất là với hung tinh (102, 107, 106, 108).",
+  nv:"Hàn Tín, Câu Tiễn."},
+TM:{
+  tq:"Tuyệt Mệnh (Kim) – còn gọi Phá Quân, là từ trường của đầu tư và sự chi tiêu mạnh. Cuộc sống như con thuyền lênh đênh, lúc chìm lúc nổi, tâm lý cực kỳ lạc quan hoặc bi quan cùng cực; hay gặp chuyện ngoài ý muốn, dễ vướng kiện tụng, tranh chấp. Bản thân chữ số không cát hung tuyệt đối: đặt đúng (VD Thiên Y đứng sau) thì biến thành cát.",
+  nc:"Tâm địa lương thiện, mềm lòng, trọng tình nghĩa, thẳng thắn, dám mạo hiểm, tin bạn bè; phản ứng nhanh, phán đoán mạnh, lập kế hoạch giỏi. Mặt trái: xung động, nóng nảy, cố chấp, chống đối người trên, không nghe khuyên; yêu ghét cực đoan – thân thì sống chết có nhau, không thân thì lạnh lùng.",
+  uu:["Đầu óc nhanh nhạy, nhạy cảm với mọi biến chuyển, phán đoán sắc bén.","Dám đương đầu, liều lĩnh, dũng cảm, thường thành công trong tình huống khó.","Lương thiện, thẳng thắn, dễ tạo niềm tin nơi bạn bè.","Kiếm tiền nhanh, luôn đi trước người khác một bước."],
+  kh:["Cố chấp, dễ sai lầm, chống đối người trên, bạn bè xa lánh, tự cô lập.","Tính khí không tốt, khó bình tĩnh, quyết định bốc đồng, thích đánh cược.","Không giỏi giữ tiền, thiếu tiền mặt, dễ phá sản; hợp tác làm ăn, cho vay dễ sai lầm.","Dễ vướng kiện tụng, giấy tờ pháp lý; dễ bị lừa vì quá tin bạn."],
+  sn:"Hợp đầu tư, tài chính, chứng khoán, bất động sản, kinh doanh riêng, mở chi nhánh, xử lý nợ; tinh thần mạo hiểm giúp thành công lúc khó khăn nhưng quyết định vội lúc xung động dễ sai. Quy tắc: \"ai kiểm soát bạn, đầu tư ra sao, kết quả thế nào\".",
+  tai:"Dám nghĩ dám tiêu, chi mạnh tay (trái ngược Diên Niên). Có nhiều khoản đầu tư cố định nhưng thiếu tiền mặt; kiếm tiền không khó, giữ tiền mới khó – nên nhờ người giỏi quản lý tài chính hỗ trợ.",
+  tinh:"Dũng cảm theo đuổi, yêu hận rõ ràng, có lúc cực đoan, dám đánh đổi tất cả. Trước hôn nhân lãng mạn cháy bỏng; sau kết hôn khó hòa hợp, thiếu khả năng điều hòa xung đột nên dễ tan vỡ.",
+  tinh0:"Chưa có người yêu: thường nhất kiến chung tình, dám bộc lộ tình cảm.",
+  tinh1:"Đang yêu: nhiều cảm xúc, bất ngờ nhưng dễ đổ vỡ vì tính dám yêu dám hận.",
+  tinh2:"Đã kết hôn: nhạy cảm, dễ tổn thương; vào vận Tuyệt Mệnh việc giữ hôn nhân rất khó, cần thận trọng.",
+  sk:"Gan, thận, tiết niệu, tiểu đường (Kim khắc Mộc – gan; Kim sinh Thủy – thận); lao tâm lao lực; nguy cơ tai nạn xe cộ, bệnh nặng.",
+  qn:"Thường không có quý nhân, gặp khó phải tự xoay xở.",
+  gt:"Không dùng giọng ra lệnh; dùng tình cảm, sự lịch sự và lời khen để lay động; phán đoán chỉ phát huy khi cảm xúc ổn định.",
+  hoc:"Háo thắng, không chịu thua, trí nhớ tốt, tư duy sắc bén nhưng hay hỏng ở phút chót vì nóng vội.",
+  dt:"Ý nghĩa tiềm ẩn liên quan đường con cái (khó sinh con, con khó nuôi), kiện tụng. \"Tuyệt Mệnh trước hung sau càng hung – Tuyệt Mệnh Thiên Y biến thành cát\".",
+  nv:"Trụ Vương."},
+NQ:{
+  tq:"Ngũ Quỷ (Hỏa) – \"cái đầu\", đại diện trí tuệ tài năng (Liêm Trinh tinh). Thông minh nhất trong các năng lượng, nhiều ý tưởng, luôn muốn thay đổi, không chấp nhận bình thường; nhưng cuộc sống hay bất ổn, thiếu cảm giác an toàn, cuộc đời như đồ thị hình sin. Như con ngựa hoang: thuần hóa được thì thành trợ thủ đắc lực nhất.",
+  nc:"Thông minh, sáng tạo, nhiều kế sách, phản ứng nhanh, giác quan thứ sáu mạnh, thực tế; bề ngoài hòa đồng nhưng nội tâm sâu, âm trầm, độc lập, khó đoán; đa nghi, khó tin ai, không dễ cúi đầu, không thích làm lính cho người khác; có hai mặt đối lập – vừa có chính nghĩa vừa có mặt tối.",
+  uu:["Tài hoa hơn người, tư tưởng phong phú, học nhanh, thông tuệ.","Đi ngược xu hướng tạo đột phá, mang lại lợi ích bất ngờ.","Tham vọng lớn, tầm nhìn xa, nghĩ ra cơ hội kiếm tiền người khác không thấy; là thiên tài kiếm tiền nhanh.","Giỏi chiến lược, kế hoạch, nghệ thuật, thẩm định nghệ thuật."],
+  kh:["Biến hóa đa đoan, suy nghĩ quá nhiều, cả thèm chóng chán.","Đa nghi, bất an, gặp khó hay trốn tránh, dễ đi vào cực đoan.","Kiếm tiền nhanh nhưng mất cũng nhanh, tiền dễ thiếu minh bạch.","Dễ gặp họa, tai nạn liên quan đến máu; năng lượng càng mạnh nguy cơ càng cao."],
+  sn:"Thường xuyên biến động, không chịu an phận, nên đi nhiều, làm buôn bán, giao dịch, xuất nhập khẩu, cố vấn, chiến lược, internet, công việc trí óc, tôn giáo – mệnh lý, việc kéo dài; hay thức khuya suy nghĩ công việc.",
+  tai:"Thiên tài nhiều: tiền đến bất ngờ, không theo quy tắc; nếu phối sai dễ thành \"ám tài\" (hoa hồng, tiền ngoài luồng). Đắc vận kiếm tiền rất nhanh nhưng tiền đi cũng nhanh; buôn bán, tâm linh tôn giáo là hợp.",
+  tinh:"Âm dương bất ổn, biến hóa khôn lường, mẫn cảm, dễ phán đoán sai; mong kích thích mạnh nhưng lòng bất ổn, chỉ cần chút bất an là buông tay rời đi; dễ có quan hệ tay ba, ngoại tình, ly hôn.",
+  tinh0:"Chưa có người yêu: thúc đẩy tiến lên mạnh nhưng trong lòng thiếu ổn định.",
+  tinh1:"Đang yêu: luôn chuẩn bị cho khả năng chia tay.",
+  tinh2:"Đã kết hôn: thiếu cảm giác an toàn, vào vận Ngũ Quỷ là thời kỳ không an toàn về tình cảm, cần quan tâm hành vi của nhau.",
+  sk:"Tim mạch, tuần hoàn máu, máu chảy, bệnh bộc phát không báo trước; nữ chú ý tim mạch, phụ khoa (năng lượng quá mạnh dễ sảy thai); nam chú ý tim, phổi, lái xe dễ tai nạn chảy máu; trung niên chú ý não, miễn dịch; lo nghĩ kéo dài gây rụng tóc, mất ngủ.",
+  qn:"Đa nghi, không tin người nên rất thiếu quý nhân.",
+  gt:"Phải tán đồng, lắng nghe, tôn trọng, thái độ nhất quán và chân thành vì họ nhìn thấu giả dối; cản trở ý nghĩ của họ thì họ lập tức làm ngược lại; cần không gian tự do.",
+  hoc:"Tư duy sắc bén, giỏi lý luận, nghệ thuật; học nhanh hơn người.",
+  dt:"Ngũ Quỷ năng lượng cao đi với Tuyệt Mệnh làm tăng nguy cơ bệnh nặng. Kết duyên tôn giáo, huyền học; tu chính tâm thì hóa giải.",
+  nv:"Tào Tháo, Phí Trọng."},
+LS:{
+  tq:"Lục Sát (Thủy) – từ trường của tình cảm, giao tế và \"thiên đào hoa\". Duyên với người khác giới rất mạnh nhưng khó thành tình yêu bền vững; hay do dự, quá cẩn trọng nên mâu thuẫn nội tâm; cố làm hài lòng cả hai bên nên dễ sinh rắc rối, đào hoa bên ngoài. Trong 8 sao, chỉ Diên Niên chế ngự được Lục Sát.",
+  nc:"Tình cảm phong phú, tâm tư tỉ mỉ, nhạy cảm, EQ cao, giỏi kết nối, tư duy logic; yêu cái đẹp, chăm chút ngoại hình, rất để ý người khác nhìn mình. Mặt trái: đa nghi, dễ ảo tưởng, thiếu quyết đoán, suy tính quá mức, chịu áp lực kém, gặp khó thì lẩn tránh; xử lý mọi việc bằng cảm xúc.",
+  uu:["Tình cảm phong phú, duyên khác giới mạnh, sức hút tự nhiên (tuấn nam mỹ nữ).","Giao tiếp ưu tú: ngôn ngữ cơ thể, câu chuyện hợp hoàn cảnh.","Thẩm mỹ cao, giỏi đánh giá cái đẹp.","Thông minh, linh hoạt, kiếm tiền từ nhiều mối quan hệ."],
+  kh:["Vì tình mà khốn khổ, dễ u uất; tình cảm bất ổn, quan hệ có thể đột ngột xấu đi.","Dễ rơi vào đào hoa, tình tay ba; hôn nhân nhiều trắc trở.","Kiếm được tiền nhưng khó giữ, hay tiêu cho gia đình, phụ nữ, các mối quan hệ.","Tin lời đồn, có vợ/chồng rồi dễ xa cách tình thân (\"có vợ quên mẹ\")."],
+  sn:"Hợp công chức, công vụ, đơn vị sự nghiệp, ngoại giao, dịch vụ, phục vụ, thẩm mỹ, làm đẹp, ngành liên quan nữ giới, môi giới bất động sản; nhưng công việc ít niềm vui, dễ áp lực từ công việc và gia đình.",
+  tai:"Tài lộc đến gián tiếp từ quan hệ giao tiếp, ngành phục vụ, công việc liên quan nữ giới; mở được nhiều cơ hội sinh tài nhưng \"tiền vào ít tiêu tốn nhiều\", giữ tiền là thử thách lớn.",
+  tinh:"Thiên đào hoa – khác chính đào hoa của Thiên Y: thoáng qua, nhanh tàn. Một cử chỉ nhỏ cũng khiến cảm động, tận tâm phục vụ; nữ hay \"không phải anh ấy thì không lấy\", nam dễ si mê. Nặng thì bất hòa, tan vỡ gia đình, trầm cảm.",
+  tinh0:"Chưa có người yêu: như cột điện cao thế phát lưới tình, thu hút người khác giới, là cao thủ \"tình sét đánh\".",
+  tinh1:"Đang yêu: chăm sóc tỉ mỉ khiến đối phương cảm động nhưng phải duy trì lâu dài (\"Diên Niên chế Lục Sát\").",
+  tinh2:"Đã kết hôn: hôn nhân dễ u ám, nhiều biến đổi, dễ ngoại tình – cần xét nhiều mặt, không kết luận một phía.",
+  sk:"Da, dạ dày, ruột; bệnh cảm xúc như trầm cảm, lo âu, u uất – tâm không tốt thì da cũng xấu, lão hóa nhanh.",
+  qn:"Đa nghi, nhạy cảm dễ làm tổn thương người khác nên thiếu quý nhân.",
+  gt:"Cần sự quan tâm, bao dung, ổn định và giúp họ giải tỏa cảm xúc kịp thời.",
+  hoc:"Thẩm mỹ cao, học tốt các lĩnh vực liên quan cái đẹp.",
+  dt:"Thấy Lục Sát trong số của vợ/chồng không có nghĩa là ngoại tình – phải xét vị trí, khả năng tự chủ và cả dãy số. \"Gia hòa vạn sự hưng\".",
+  nv:"Trương Quốc Vinh, Shakespeare."},
+HH:{
+  tq:"Họa Hại (Thổ) – từ trường của tài ăn nói, khẩu thiệt, thị phi và biến cố ngoài ý muốn (\"họa từ miệng mà ra\"). Ăn nói rất giỏi khiến người khác \"miệng phục mà lòng không phục\"; bề ngoài cứng rắn nhưng bên trong mong manh, cơ thể yếu.",
+  nc:"Giỏi giao tiếp, nói thẳng, cứng rắn, trọng mặt mũi, thích nói lớn, bộc trực, hấp tấp, đôi khi thô bạo; hay than vãn, để tâm chuyện vụn vặt, thích dạy người khác; háo thắng, không chịu thua, tự tôn cao.",
+  uu:["Tài hùng biện không ai sánh bằng, biến chuyện gì cũng thành hợp lý.","Dùng lời nói làm công cụ tiến thân, kiếm sống; thuyết phục giỏi.","Kiên trì đến khi đạt mục đích, ngã rồi vẫn đứng dậy.","Có thêm Thiên Y thì \"mở miệng là tài đến\"."],
+  kh:["Tính khí cáu gắt, nói nhiều thành nói dại, dễ hiểu lầm, khẩu thiệt thị phi.","Hay phóng đại, đôi lúc thiếu chân thực; tự mãn khi được công nhận.","Không chấp nhận bị chỉ trích trước đám đông, \"chết vẫn cứng miệng\".","Thân thể yếu, sức đề kháng kém; vào vận Họa Hại sức khỏe suy giảm rõ."],
+  sn:"Hợp nghề dùng lời nói: giáo viên, giảng viên, diễn giả, MC, bán hàng, tư vấn, luật sư; nói nhiều làm ít, thích chỉ đạo; dễ gặp thị phi từ chính miệng mình, hay phàn nàn công việc.",
+  tai:"Tiền đến chủ yếu từ lời nói; có khi phải xin xỏ người thân hoặc cho thuê tài sản. Tài vận không bền, dễ vì khẩu thiệt mà mất tiền; năng lượng tích cực ít, tiêu cực nhiều.",
+  tinh:"Ban đầu chinh phục bằng lời ngọt ngào, nhưng ngọt quá phản tác dụng; thời gian sau dễ tranh cãi, thị phi, có thể ly hôn.",
+  tinh0:"Chưa có người yêu: dễ cáu gắt, vì sĩ diện và cái tôi lớn mà đổ vỡ trước khi kịp hiểu nhau.",
+  tinh1:"Đang yêu: thắng trong tranh cãi nhưng mất tình cảm.",
+  tinh2:"Đã kết hôn: \"ba ngày cãi nhỏ, năm ngày cãi lớn\"; nếu đang nghĩ đến ly hôn trong vận Họa Hại nên suy xét thật kỹ.",
+  sk:"Khoang miệng, họng, khí quản, phổi, hạch bạch huyết, cơ quan lồng ngực; dễ mệt mỏi tích tụ, có thể phải phẫu thuật, béo phì; bệnh bẩm sinh, tai nạn xe cộ.",
+  qn:"Ít quý nhân, hay chiêu tiểu nhân, nhiều thị phi.",
+  gt:"Không chỉ trích trước mặt người khác; dùng lời hòa nhã, hài hước để họ \"tâm phục khẩu phục\".",
+  hoc:"Hợp học và phát triển trong lĩnh vực ngôn ngữ, hùng biện.",
+  dt:"Đi với số 0 hoặc lặp lại (1717, 7001…) cần đặc biệt chú ý đường hô hấp.",
+  nv:"Khổng Tử, Tần Thủy Hoàng."}
+};
+/* Chi tiết riêng từng cặp (theo các cấp năng lượng và ví dụ trong sách) */
+const PDEEP = {
+ "13":{hoc:"Học tập xuất sắc, luôn đứng đầu.",tai:"Kiếm tiền lớn.",tinh:"Tình cảm rất mạnh, có hình ảnh kết hôn."},
+ "31":{hoc:"Học tập xuất sắc.",tai:"Tài phú cá nhân, kiếm tiền lớn – \"có tiền thì chuyện sẽ đến\", phải xem cặp đứng sau.",tinh:"Đại diện cho việc kết hôn."},
+ "68":{hoc:"Học tập nghiêm túc, cẩn thận, chu đáo.",tai:"Lấy hòa làm quý mà sinh tài, tích tiểu thành đại.",tinh:"Có hình ảnh kết hôn."},
+ "86":{hoc:"Học tập nghiêm túc.",tai:"Tài lộc đến nhờ chủ động, có tính cạnh tranh.",tinh:"Có hình ảnh kết hôn."},
+ "49":{hoc:"Biết dùng tiền đầu tư cho việc học.",tai:"Tiền vừa, biết dùng tiền sinh tiền, tiền nhỏ có thể thành tiền lớn.",tinh:"Giai đoạn yêu đương, tìm hiểu."},
+ "94":{hoc:"Học hời hợt, chủ quan, liều lĩnh.",tai:"Biết dùng tiền để sinh tiền.",tinh:"Giai đoạn yêu đương."},
+ "27":{hoc:"Học đều.",tai:"Nguồn thu nhỏ nhưng nhiều và đều đặn.",tinh:"Giai đoạn yêu đương, tìm hiểu."},
+ "72":{hoc:"Dễ đắc ý mà quên nỗ lực.",tai:"Thiên Y cân bằng: thu nhập nhỏ nhưng đều.",tinh:"Gặp bạn đời nhưng chậm."},
+ "14":{hoc:"Thành tích học tập tốt.",nghe:"Công việc khai phá, mở đường."},
+ "41":{hoc:"Thành tích tốt.",nghe:"Dịch vụ, quan hệ bạn bè, được quý nhân giúp."},
+ "67":{hoc:"Thông minh.",nghe:"Công việc thiết kế."},
+ "76":{hoc:"Thông minh.",nghe:"Thiết kế, nhân duyên tốt."},
+ "39":{hoc:"Thành tích ổn định.",nghe:"Sáng tạo, đổi mới, quảng cáo."},
+ "93":{hoc:"Thành tích ổn định.",nghe:"Sáng tạo, đổi mới, quảng cáo."},
+ "28":{hoc:"Thành tích đều.",nghe:"Marketing, lập kế hoạch."},
+ "82":{hoc:"Thành tích đều.",nghe:"Marketing, lập kế hoạch."},
+ "19":{hoc:"Cực kỳ ưu tú.",nghe:"Sự nghiệp lớn, lãnh đạo; nữ dùng dễ quá cường thế."},
+ "91":{hoc:"Cực kỳ ưu tú.",nghe:"Lãnh đạo, tự lập; nữ dùng dễ ảnh hưởng hôn nhân."},
+ "87":{hoc:"Thành tích cao.",nghe:"Công việc tốt, dễ đạt thành tựu."},
+ "78":{hoc:"Thành tích cao.",nghe:"Công việc tốt, dễ đạt thành tựu."},
+ "43":{hoc:"Thành tích tốt.",nghe:"Sự nghiệp quy mô nhỏ (\"sự nghiệp nhỏ là 43\")."},
+ "34":{hoc:"Thành tích tốt.",nghe:"Sự nghiệp quy mô vừa."},
+ "26":{hoc:"Thành tích ổn định.",nghe:"Công việc ổn định."},
+ "62":{hoc:"Thành tích ổn định.",nghe:"Công việc ổn định."},
+ "11":{hoc:"Thái độ học tập rất nghiêm túc.",nghe:"Nghiên cứu dài hạn."},
+ "22":{hoc:"Thái độ học tập rất nghiêm túc.",nghe:"Nghiên cứu dài hạn."},
+ "99":{hoc:"Học không tự giác, cần người giám sát.",nghe:"Quản lý hành chính."},
+ "88":{hoc:"Học không tự giác, cần người giám sát.",nghe:"Quản lý hành chính."},
+ "66":{hoc:"Học nhanh, áp dụng được ngay.",nghe:"Phân tích."},
+ "77":{hoc:"Học nhanh, áp dụng được ngay.",nghe:"Phân tích."},
+ "33":{hoc:"Học tập trung, chăm chỉ.",nghe:"Công việc cố định, đơn điệu."},
+ "44":{hoc:"Học tập trung, chăm chỉ.",nghe:"Công việc cố định, đơn điệu."},
+ "12":{tai:"Đầu tư lớn (mua nhà, mua xe, mở công ty), dễ hoang phí.",tinh:"\"Dùng tính mạng để yêu\"."},
+ "21":{tai:"Đầu tư lớn, rủi ro lớn.",tinh:"Yêu hết mình, quyết liệt."},
+ "69":{tai:"Dám nghĩ dám tiêu, đầu tư khá lớn.",tinh:"Không cho phép phản bội."},
+ "96":{tai:"Dám nghĩ dám tiêu, đầu tư khá lớn.",tinh:"Không chấp nhận phản bội."},
+ "84":{tai:"Đầu tư mức vừa.",tinh:"Tình cảm không có nguyên tắc."},
+ "48":{tai:"Đầu tư mức vừa.",tinh:"Tình cảm không có nguyên tắc."},
+ "73":{tai:"Đầu tư nhỏ.",tinh:"Chia tay thẳng."},
+ "37":{tai:"Đầu tư nhỏ, tiêu tốn.",tinh:"Chia tay thẳng."},
+ "71":{nghe:"Tài ăn nói – \"71 là tài ăn nói\"."},
+ "98":{nghe:"Tài ăn nói xuất chúng, \"gặp quỷ cũng đối đáp được\"."},
+ "81":{nghe:"Trí tuệ, đầu óc thông minh linh hoạt."},
+ "97":{nghe:"Trí tuệ, luôn tìm cái mới."},
+ "83":{tinh:"Đại diện cho đào hoa."},
+ "61":{tinh:"Đại diện cho nữ giới, gia đình."},
+ "16":{tinh:"Đại diện cho tình cảm."}
+};
+const LVDEEP = ["","Cấp 1 – năng lượng mạnh nhất: mọi đặc điểm của sao biểu hiện rõ rệt nhất, cả mặt tốt lẫn mặt xấu.","Cấp 2 – năng lượng mạnh: đặc điểm của sao thể hiện rõ.","Cấp 3 – năng lượng trung bình: đặc điểm ở mức vừa phải.","Cấp 4 – năng lượng yếu (cân bằng): đặc điểm nhẹ, ảnh hưởng ít."];
+const ROLEDEEP = {
+  dau:"Phần đầu – nền tảng: thể hiện xuất phát điểm, môi trường ban đầu, nguồn gốc của sự việc.",
+  giua:"Phần giữa – quá trình: thể hiện diễn biến, cách sự việc vận hành.",
+  duoi:"Phần đuôi: nơi năng lượng tập trung, ảnh hưởng mạnh tới kết quả.",
+  cuoi:"Cặp cuối – kết quả: quyết định kết cục; sách coi hung tinh ở cuối dãy là cấm kỵ, cát tinh ở cuối là điểm cộng lớn nhất."
+};
+const firstSent = t => String(t||"").split(/(?<=\.)\s/)[0];
+
+/* Thẻ diễn giải chi tiết một cặp số */
+const DPLAIN = {TY:"Năng lượng tài lộc", SK:"Năng lượng quý nhân", DN:"Năng lượng năng lực – sự nghiệp", PV:"Năng lượng chờ đợi – tích lũy", TM:"Năng lượng liều lĩnh – đầu tư", NQ:"Năng lượng trí tuệ – biến động", LS:"Năng lượng tình cảm – giao tế", HH:"Năng lượng lời nói"};
+function pairDeepHTML(p, i, P, K){
+  const S = STARS[p.key], D = SDEEP[p.key], X = PDEEP[p.code] || {}, n = P.length;
+  const roleK = p.fromEnd===0 ? "cuoi" : p.fromEnd<=2 ? "duoi" : i===0 ? "dau" : "giua";
+  const rows = [];
+  const row = (lab, txt) => { if (txt) rows.push(`<tr><td style="white-space:nowrap;vertical-align:top"><b>${lab}</b></td><td>${txt}</td></tr>`); };
+  row("Ý nghĩa cặp", CODE[p.code] || (p.key==="PV" ? "Phục Vị: kéo dài năng lượng của cặp đứng trước, tích lũy chờ thời." : S.kw));
+  if (p.level) row("Cấp năng lượng", LVDEEP[p.level]);
+  row("Vị trí", ROLEDEEP[roleK]);
+  if (p.key==="PV"){
+    let j=i-1; while (j>=0 && K[j]==="PV") j--;
+    if (j>=0) row("Kéo dài", `${nameOf(K[j])} (${esc(P[j].raw)}) được kéo dài: ${isGood(K[j])?"hóa cát – tăng trưởng mạnh mẽ.":isBad(K[j])?"hóa hung – kéo dài dai dẳng.":"duy trì, chờ đợi."}`);
+  }
+  if (isBad(p.key)){
+    const r = hungResolved(K, i);
+    row("Chế ngự", r===2 ? `<span class="ok">Được chế ngự ngay bên cạnh</span> – mặt hung giảm, mặt tài năng được phát huy.` : r===1 ? `<span>Có tổ hợp chế ngự trong dãy nhưng không liền kề</span> – mặt hung giảm một phần.` : `<span class="warn">Chưa được chế ngự</span> – mặt hung dễ biểu hiện (hóa hung).`);
+  }
+  const first = K.indexOf(p.key) === i;
+  if (first){
+    row("Tính cách", D.nc);
+    row("Ưu điểm", D.uu.join(" "));
+    row("Khuyết điểm", D.kh.join(" "));
+    row("Công việc – sự nghiệp", (X.nghe ? `<b>${esc(p.code)}:</b> ${X.nghe} ` : "") + D.sn);
+    row("Tài vận", (X.tai ? `<b>${esc(p.code)}:</b> ${X.tai} ` : "") + D.tai);
+    row("Tình cảm – hôn nhân", (X.tinh ? `<b>${esc(p.code)}:</b> ${X.tinh} ` : "") + D.tinh + `<br><span class="small">• ${D.tinh0}<br>• ${D.tinh1}<br>• ${D.tinh2}</span>`);
+    row("Học hành", (X.hoc ? `<b>${esc(p.code)}:</b> ${X.hoc} ` : "") + D.hoc);
+    row("Quý nhân", D.qn);
+    row("Sức khỏe", D.sk);
+  } else {
+    const j = K.indexOf(p.key);
+    row("Đặc điểm chung", `Cùng sao ${S.name} với cặp ${j+1} (${esc(P[j].raw)}) – tính cách, ưu khuyết điểm, sức khỏe, quý nhân như đã luận ở cặp đó; cặp lặp lại làm năng lượng ${S.name} mạnh thêm.`);
+    if (X.nghe) row("Công việc", `<b>${esc(p.code)}:</b> ${X.nghe}`);
+    if (X.tai) row("Tài vận", `<b>${esc(p.code)}:</b> ${X.tai}`);
+    if (X.tinh) row("Tình cảm", `<b>${esc(p.code)}:</b> ${X.tinh}`);
+    if (X.hoc) row("Học hành", `<b>${esc(p.code)}:</b> ${X.hoc}`);
+  }
+  if (p.zeros && typeof DZ!=="undefined") row("Số 0 xen giữa", (Z5[p.key]&&Z5[p.key].z?Z5[p.key].z+" ":"") + (DZ[p.key]||""));
+  if (p.edge0 && Z5[p.key] && Z5[p.key].e) row("Số 0 sát bên", Z5[p.key].e);
+  if (p.fives) row("Số 5 xen giữa", (Z5[p.key]&&Z5[p.key].f?Z5[p.key].f+" ":"") + (isGood(p.key)?"Đứng cạnh cát thì cát gấp đôi.":isBad(p.key)?"Đứng cạnh hung thì hung mạnh mẽ.":""));
+  // tổ hợp với cặp trước / sau
+  if (i>0 && C[K[i-1]+">"+p.key]) row("Với cặp trước", `${esc(P[i-1].raw)} → ${esc(p.raw)} (${nameOf(K[i-1])} + ${S.name}): ${C[K[i-1]+">"+p.key][0]}`);
+  if (i<n-1 && C[p.key+">"+K[i+1]]) row("Với cặp sau", `${esc(p.raw)} → ${esc(P[i+1].raw)} (${S.name} + ${nameOf(K[i+1])}): ${C[p.key+">"+K[i+1]][0]}`);
+  return `<div class="pc"><div class="hd"><span class="code ${CLS[T(p.key)]}">${esc(p.raw)}</span>${starTag(p.key)} <span class="small">${S.el?S.el+" · ":""}${p.level?`cấp ${p.level} (${LVTXT[p.level]})`:"lặp số"} · cặp ${i+1}/${n}</span></div>
+    <table class="pdeep">${rows.join("")}</table></div>`;
+}
+
+/* Chân dung đầy đủ một sao */
+function starDeepHTML(k, codes, times, compact){
+  const S = STARS[k], D = SDEEP[k];
+  const cls = S.type==="good"?"good":S.type==="bad"?"bad":"pv";
+  let h = `<div class="detail ${cls}"><b>${S.name}${S.el?" ("+S.el+")":""}</b>${times?` <span class="small">– ${times} lần: ${esc(codes)}</span>`:""}<p>${D.tq}</p><dl>`;
+  h += `<dt>Tính cách</dt><dd>${D.nc}</dd>`;
+  h += `<dt>Ưu điểm</dt><dd>${ul(D.uu,"ok")}</dd><dt>Khuyết điểm</dt><dd>${ul(D.kh,"warn")}</dd>`;
+  h += `<dt>Công việc – sự nghiệp</dt><dd>${D.sn}</dd><dt>Tài vận – quản lý tiền</dt><dd>${D.tai}</dd>`;
+  h += `<dt>Tình cảm – hôn nhân</dt><dd>${D.tinh}${ul([D.tinh0,D.tinh1,D.tinh2])}</dd>`;
+  h += `<dt>Sức khỏe</dt><dd>${D.sk}</dd><dt>Quý nhân</dt><dd>${D.qn}</dd>`;
+  if (!compact){
+    h += `<dt>Giao tiếp – cách ứng xử</dt><dd>${D.gt}</dd><dt>Học hành</dt><dd>${D.hoc}</dd><dt>Thông tin đặc thù</dt><dd>${D.dt}</dd><dt>Nhân vật đại diện</dt><dd>${D.nv}</dd>`;
+    if (k==="NQ" && typeof DNQ!=="undefined") h += `<dt>Ngũ Quỷ hóa hung (tài liệu)</dt><dd>${ul(DNQ.hung,"warn")}${DNQ.tinh} ${DNQ.qn} ${DNQ.ts}</dd><dt>Lưu ý</dt><dd>${DNQ.luu}</dd>`;
+    if (k==="TM" && typeof DTM_CAT!=="undefined") h += `<dt>Tuyệt Mệnh hóa cát (tài liệu)</dt><dd>${DTM_CAT}</dd>`;
+  }
+  return h + `</dl></div>`;
+}
+/* Mục "Ý nghĩa chi tiết các sao" dùng cho mọi tab */
+function deepStarsSect(title, P, compact){
+  if (!P || !P.length) return "";
+  const cnt = {}, codes = {};
+  P.forEach(p=>{ cnt[p.key]=(cnt[p.key]||0)+1; (codes[p.key]=codes[p.key]||[]).push(p.raw); });
+  const order = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+  return `<div class="sect"><h2>${title}</h2><p class="small">Tổng hợp theo chương 4 của sách (năng lượng 8 từ trường) và tài liệu bài giảng. Sách lưu ý: bản thân chữ số không có cát hung tuyệt đối – phải xét vị trí và tổ hợp của cả dãy.</p>${order.map(k=>starDeepHTML(k, codes[k].join(", "), cnt[k], compact)).join("")}</div>`;
+}
+/* Báo cáo khách hàng: diễn giải theo từng khía cạnh, lời lẽ dễ hiểu */
+function deepKHAspects(P){
+  const cnt = {}; P.forEach(p=>{ cnt[p.key]=(cnt[p.key]||0)+1; });
+  const order = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,4);
+  const K = P.map(p=>p.key);
+  const part = (lab, f) => { const g=[], w=[]; order.forEach(k=>{ const t = kh(f(SDEEP[k], k)); if (!t) return; (isBad(k)?w:g).push(`<b>${DPLAIN[k]}:</b> ${t}`); }); return (g.length||w.length) ? `<p class="sub">${lab}</p>${ul(uniqArr(g),"ok")}${ul(uniqArr(w),"warn")}` : ""; };
+  let h = "";
+  h += part("Tính cách", D=>D.nc);
+  h += part("Ưu điểm nổi bật", D=>D.uu.slice(0,2).join(" "));
+  h += part("Điểm cần khắc phục", D=>D.kh.slice(0,2).join(" "));
+  h += part("Công việc – sự nghiệp", D=>D.sn);
+  h += part("Tiền bạc", D=>D.tai);
+  h += part("Tình cảm – hôn nhân", D=>D.tinh);
+  h += `<p class="sub">Theo tình trạng tình cảm</p>` + ul(uniqArr(order.map(k=>`<b>${DPLAIN[k]}:</b> `+kh(SDEEP[k].tinh0+" "+SDEEP[k].tinh1+" "+SDEEP[k].tinh2))));
+  h += part("Sức khỏe", D=>D.sk);
+  h += part("Quý nhân – các mối quan hệ", D=>D.qn+" "+D.gt);
+  // hung tinh chưa chế ngự
+  const un = [...new Set(P.map((p,i)=>isBad(p.key) && !hungResolved(K,i) ? p.key : null).filter(Boolean))];
+  if (un.length) h += `<p class="sub warn">Những điểm chưa được hóa giải trong số</p>` + ul(un.map(k=>`<b>${DPLAIN[k]}:</b> `+kh(SDEEP[k].kh[0])),"warn");
+  return h;
+}
+function deepKHStars(P, n){ // rút gọn cho tab khác
+  const cnt = {}; P.forEach(p=>{ cnt[p.key]=(cnt[p.key]||0)+1; });
+  const order = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0, n||3);
+  const g=[], w=[];
+  order.forEach(k=>{ const D=SDEEP[k]; const t = kh(firstSent(D.nc)+" "+firstSent(D.sn)+" "+firstSent(D.tai)); (isBad(k)?w:g).push(`<b>${DPLAIN[k]}:</b> ${t}`); });
+  return (g.length?ul(uniqArr(g),"ok"):"") + (w.length?ul(uniqArr(w),"warn"):"");
+}
+
+/* ---------- Gắn vào tab SĐT ---------- */
+function richPhoneApply(s, R, opt, gender){
+  const P = R.pairs; if (!P.length) return;
+  const K = P.map(p=>p.key);
+  const cp = document.getElementById("cPairs");
+  if (cp) cp.innerHTML = `<h2>3. Diễn giải từng cặp số</h2><p class="small">Mỗi cặp được luận đủ các mặt: ý nghĩa riêng của cặp, cấp năng lượng, vị trí, chế ngự, tính cách, ưu – khuyết điểm, công việc, tài vận, tình cảm – hôn nhân (theo từng tình trạng), học hành, quý nhân, sức khỏe, số 0 / số 5 và tổ hợp với cặp trước – sau.</p>` + P.map((p,i)=>pairDeepHTML(p,i,P,K)).join("");
+  const cd = document.getElementById("cDetail");
+  if (cd){ const tmp = deepStarsSect("8. Ý nghĩa chi tiết các sao có trong số", P, false); cd.innerHTML = tmp.replace(/^<div class="sect">/,"").replace(/<\/div>$/,""); }
+  const khEl = document.getElementById("articleKH");
+  if (khEl && typeof deepInsertKH==="function") khEl.innerHTML = deepInsertKH(khEl.innerHTML, "Phân tích chi tiết từng khía cạnh", deepKHAspects(P));
+}
+(function(){ // CSS bảng chi tiết cặp
+  const st = document.createElement("style");
+  st.textContent = `table.pdeep{width:100%;border-collapse:collapse;margin-top:6px}table.pdeep td{border-top:1px solid #eee;padding:5px 6px;font-size:14px;line-height:1.5}table.pdeep td:first-child{width:130px;color:#7a2e1b}@media(max-width:560px){table.pdeep td:first-child{width:96px}}`;
+  document.head.appendChild(st);
+})();
 </script>
 
 <script>
