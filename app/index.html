@@ -2024,6 +2024,7 @@ function renderHp(view){
     <p class="small">Thứ hạng theo sách: 1 Diên Niên, 2 Thiên Y, 3 Sinh Khí, 4 Phù Bật (Phục Vị), 5 Lục Sát, 6 Họa Hại, 7 Ngũ Quỷ, 8 Tuyệt Mệnh.</p>
     <p>${k1.nhom===k2.nhom?"Hai người cùng nhóm "+k1.nhom+" tứ mệnh nên ghép ra cát tinh.":"Hai người khác nhóm Đông/Tây tứ mệnh nên ghép ra hung tinh."}</p>`);
   h += sect("3. Ngũ hành sinh khắc", `<p>Hành của người 2 đối với người 1: <span class="tag ${r[2]}">${r[0]}</span> – ${r[1]}.</p><p class="small">Ví dụ trong sách: nam Ất Sửu 1985 cung Càn Kim, nữ Canh Ngọ 1990 hành Thổ → Thổ sinh Kim, hai người rất hợp.</p>`);
+  if (typeof hpDeep==="function") h += sect("4. Luận chi tiết hôn phối "+nameOf(key)+" theo sách", hpDeep(key, false));
   h += sect("Lưu ý", `<p>Hôn phối trung bình (Lục Sát, Họa Hại, Phục Vị) vẫn có thể hòa thuận nếu biết điều chỉnh; hôn phối hung (Ngũ Quỷ, Tuyệt Mệnh) cần thận trọng. Có thể dùng số hậu thiên chung của gia đình (số nhà, số điện thoại) để bổ trợ.</p>`);
   showRes("hp", h + foot);
 }
@@ -2152,12 +2153,18 @@ async function runChon(view){
   const cards = results.map((r,i)=>{
     const P = r.R.pairs, f = r.full, pretty = f.slice(0,4)+" "+f.slice(4,7)+" "+f.slice(7);
     return `<div class="pick"><div class="hd" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="num">${i+1}. ${pretty}</span><span><span class="tag p">${carrierOf(f)}</span> ${(()=>{ const v=bookVerdict(P).lab; return `<span class="tag ${v[1]}">${v[0].split(" – ")[0]}</span>`; })()}</span></div>
-      ${chipsOf(P)}${ul(r.why.slice(0,5),"ok")}
+      ${chipsOf(P)}${typeof strengthAnalyze==="function"?(()=>{ const A=strengthAnalyze(P); return `<p class="small">Cường độ: cát <b>${A.cat}%</b> – hung <b>${A.hung}%</b> · cặp kết quả ${A.tail?esc(A.tail.raw)+" "+nameOf(A.tail.key)+" "+A.tailPct+"%":"–"}</p>`; })():""}${ul(r.why.slice(0,5),"ok")}
       <div class="acts"><button type="button" class="sec" data-view-num="${f}">Xem báo cáo chi tiết</button><button type="button" class="sec" data-copy-num="${f}">Sao chép số</button></div></div>`;
   }).join("");
   h += sect(`3. ${listRaw.trim()?`3 số tốt nhất, hợp nhất với người xem (trong ${window.__chAll.length} số đã nhập)`:"Các số gợi ý"}${listRaw.trim()?"":` (${results.length})`}`, cards + (listRaw.trim()?"":`<p class="small">Đây là các tổ hợp tính theo lý thuyết của sách; cần kiểm tra số còn trống tại cửa hàng hoặc ứng dụng của nhà mạng. Bấm "Tính toán" lần nữa để có bộ số khác. Nếu có danh sách số cụ thể, dán vào ô danh sách để xếp hạng.</p>`));
   if (listRaw.trim()) h += sect("4. Bảng luận toàn bộ số đã nhập", listTableHTML(pf, false));
   if (val("chRef") && results.length) h += sect((listRaw.trim()?"5":"4")+". Đối chiếu: kết quả chính (số tham khảo) và kết quả phụ (app tối ưu)", refCompareHTML(val("chRef"), results[0].full, pf, false));
+  if (results.length && typeof strengthHTML==="function"){
+    const bp = results[0].R.pairs, bf = results[0].full;
+    h += sect(nSect(h)+". Phân tích chi tiết số tốt nhất "+bf.slice(0,4)+" "+bf.slice(4,7)+" "+bf.slice(7), strengthHTML(bp, {gender:pf.g}) + `<h3>Diễn giải từng cặp</h3>` + bp.map((p,i)=>pairDeepHTML(p,i,bp,bp.map(x=>x.key))).join(""));
+    h += deepStarsSect(nSect(h)+". Ý nghĩa các sao trong số tốt nhất", bp, true);
+  }
+  if (typeof profileDeep==="function") h += profileDeep(pf, false, h);
   art.innerHTML = h + foot;
   art.querySelectorAll("[data-view-num]").forEach(b=>b.addEventListener("click", ()=>{
     document.getElementById("phone").value = b.dataset.viewNum;
@@ -2492,13 +2499,14 @@ function renderHt(view){
   if (!As.length){ showRes("ht", `<p class="warn">Không tính được – kiểm tra lại họ tên.</p>`); return; }
   const meta = `${name?`Họ tên: <b>${esc(name)}</b> · `:""}${bd?`Ngày sinh: <b>${esc(val("htBirth"))}</b> · `:""}Ngày lập: ${today()}`;
   if (view==="kh"){
-    showRes("ht", head("BÁO CÁO NĂNG LƯỢNG HỌ TÊN", meta.replace("Họ tên:","Khách hàng:")) + sect("1. Năng lượng của họ tên", htKH(As, name)) + `<p class="small" style="margin-top:16px">Báo cáo dựa trên phương pháp Phong Thủy Số, mang tính tham khảo.</p>`);
+    showRes("ht", head("BÁO CÁO NĂNG LƯỢNG HỌ TÊN", meta.replace("Họ tên:","Khách hàng:")) + sect("1. Năng lượng của họ tên", htKH(As, name)) + (typeof deepKHAspects==="function" ? sect("2. Mức mạnh – yếu của năng lượng tên", strengthKH(As[0].P)) + sect("3. Chi tiết tính cách – công việc – tình cảm", deepKHAspects(As[0].P)) : "") + `<p class="small" style="margin-top:16px">Báo cáo dựa trên phương pháp Phong Thủy Số, mang tính tham khảo.</p>`);
     return;
   }
   let h = head("LUẬN GIẢI HỌ TÊN – TÍNH DANH MỆNH SỐ", meta), k = 0;
   As.forEach((A,i)=>{ h += sect((++k)+". "+(As.length>1?"Cách tính: ":"")+HT_METHODS[A.N.method].short, htMethodHTML(A)); });
   if (As.length>1) h += sect((++k)+". So sánh các cách tính", htCompare(As));
   h += sect((++k)+". Đối chiếu bản mệnh & hóa giải", htCrossCheck(As, cc, bda, null));
+  if (typeof strengthHTML==="function"){ As.forEach(A=>{ h += sect((++k)+". Cường độ năng lượng – "+HT_METHODS[A.N.method].short, strengthHTML(A.P, {})); }); const Am = As[0]; h += deepStarsSect((++k)+". Ý nghĩa chi tiết các sao trong họ tên ("+HT_METHODS[Am.N.method].short+")", Am.P, false); }
   h += `<p class="small">Sách (tr.209): dù dùng âm lịch hay dương lịch, họ tên, ngày sinh và căn cước thường cùng phản ánh những từ trường giống nhau; số hậu thiên (điện thoại, biển số…) dùng để bổ khuyết.</p>`;
   showRes("ht", h + foot);
 }
@@ -2852,7 +2860,8 @@ function khHp(){
   let h = head("BÁO CÁO HÔN PHỐI", `Năm sinh: ${y1} (${val("hpG1")==="nu"?"Nữ":"Nam"}) & ${y2} (${val("hpG2")==="nu"?"Nữ":"Nam"}) · Ngày lập: ${today()}`);
   h += sect("1. Mức độ hòa hợp", `<h3 class="${rank<=3?"ok":rank>=7?"warn":""}" style="margin:0 0 6px">${lv}</h3><p>${kh(txt.replace(/^[^:]+:\s*/,""))}</p>`);
   h += sect("2. Tương quan bản mệnh", `<p>Người thứ nhất mệnh ${k1.hanh}, người thứ hai mệnh ${k2.hanh}: ${lcFirst(r[1])}</p>`);
-  h += sect("3. Lời khuyên", ul([rank<=4 ? "Hai người có nền tảng hòa hợp tốt; giữ sự chân thành, chia sẻ để gắn bó lâu dài." : "Hai người cần nhường nhịn, lắng nghe và thống nhất trong chuyện lớn để giảm va chạm.", "Có thể chọn số nhà, số điện thoại chung của gia đình có năng lượng tốt để bổ trợ."]));
+  if (typeof SDEEP!=="undefined" && SDEEP[key]) h += sect("3. Đời sống vợ chồng", `<p>${kh(SDEEP[key].tinh)}</p>${ul([kh(SDEEP[key].tinh2), kh(SDEEP[key].gt)].filter(Boolean))}`);
+  h += sect("4. Lời khuyên", ul([rank<=4 ? "Hai người có nền tảng hòa hợp tốt; giữ sự chân thành, chia sẻ để gắn bó lâu dài." : "Hai người cần nhường nhịn, lắng nghe và thống nhất trong chuyện lớn để giảm va chạm.", "Có thể chọn số nhà, số điện thoại chung của gia đình có năng lượng tốt để bổ trợ."]));
   showRes("hp", h + KH_NOTE);
 }
 function khChon(pf, results, fromList){
@@ -2863,6 +2872,7 @@ function khChon(pf, results, fromList){
     const why = uniqArr(r.why.map(kh)).slice(0,3); return `<tr><td style="white-space:nowrap"><b>${i+1}. ${pretty}</b><br><span class="small">${carrierOf(f)}</span></td><td><span class="tag ${vl[1]}">${vl[0].split(" – ")[0]}</span></td><td>${why.join(" ")||"Năng lượng tổng thể tốt, phù hợp mục đích."}</td></tr>`; }).join("");
   h += sect((pf.cc?"2":"1")+". "+(fromList?"3 số tốt nhất trong danh sách":"Các số đề xuất"), `<table><tr><th>Số</th><th>Mức hợp</th><th>Lý do</th></tr>${rows}</table>${fromList?"":`<p class="small">Cần kiểm tra số còn trống tại cửa hàng hoặc ứng dụng của nhà mạng.</p>`}`);
   if (val("chRef") && results.length) h += sect((pf.cc?"3":"2")+". So sánh số tham khảo và số app đề xuất", refCompareHTML(val("chRef"), results[0].full, pf, true));
+  if (results.length && typeof deepKHAspects==="function"){ h += sect(nSect(h)+". Mức mạnh – yếu của số đề xuất số 1", strengthKH(results[0].R.pairs)); h += sect(nSect(h)+". Đặc điểm của số đề xuất số 1", deepKHAspects(results[0].R.pairs)); }
   showRes("chon", h + KH_NOTE);
 }
 
@@ -3173,6 +3183,7 @@ function tkChon(view){
     h += sect(N()+"Số tài khoản ngân hàng", body);
   }
   h += `<p class="small">Sách nhấn mạnh: số tốt không bảo đảm tiền tăng mãi – còn tùy ngành nghề, năng lực, đạo đức; nên trích một phần tài lộc làm việc thiện để duy trì. Công thức mật cách chính thức sách không công bố – app tính theo nguyên tắc công khai trong sách.</p>`;
+  if (typeof profileDeep==="function") h += profileDeep(pf, kh, h);
   showRes("tk", h + (kh ? KH_NOTE : foot));
 }
 (function(){
@@ -3426,6 +3437,8 @@ function renderNick(view){
   pb += `<p class="sub">Cách dùng</p>${ul(["Sách: mật khẩu chỉ nên dùng cho tối đa 2 tài khoản/thiết bị; nhập thường xuyên để kích hoạt.", `Theo ${MC_PKG.ungthien.name}: thời hạn ${MC_PKG.ungthien.life}, sau đó nên đổi.`, "Mật khẩu có tên và chữ số dễ bị đoán – bật xác thực 2 lớp (mã OTP/ứng dụng xác thực) cho tài khoản mạng xã hội, không chia sẻ mật khẩu."])}`;
   h += sect(N()+"Mật khẩu mạng xã hội", pb);
   h += `<p class="small">Sách: số và tên tốt không thay thế được năng lực và cách sống; cần kết hợp mệnh lý cá nhân. App tính theo nguyên tắc công khai trong sách.</p>`;
+  if (!kh && nicks.length && nicks[0].P && nicks[0].P.length && typeof strengthHTML==="function") h += sect(nSect(h)+". Cường độ năng lượng của nick gợi ý", strengthHTML(nicks[0].P));
+  if (typeof profileDeep==="function") h += profileDeep(pf, kh, h);
   showRes("nick", h + (kh ? KH_NOTE : foot));
 }
 document.getElementById("frmNick").addEventListener("submit", e=>{ e.preventDefault(); renderNick((e.submitter && e.submitter.dataset.view) || "detail"); });
@@ -3535,6 +3548,7 @@ function renderMk(view){
     if (!summary.length) h = h.replace('<div class="sect"><h2>Tóm tắt','<div class="sect" style="display:none"><h2>Tóm tắt');
   }
   h += sect(N()+"Cách dùng", ul(["Sách: mật khẩu chỉ nên dùng cho tối đa 2 thiết bị/ứng dụng; nhập thường xuyên để kích hoạt.", `Mật khẩu điện thoại, mạng xã hội theo ${MC_PKG.ungthien.name} (thời hạn ${MC_PKG.ungthien.life}); mật khẩu ngân hàng theo ${MC_PKG.ngankim.name}.`, "Không dùng ngày sinh, số điện thoại làm mật khẩu; bật xác thực 2 lớp, sinh trắc học/OTP; không chia sẻ mật khẩu.", "Báo cáo có chứa mật khẩu – xóa hoặc cất giữ cẩn thận sau khi xem."]));
+  if (typeof profileDeep==="function") h += profileDeep(pf, kh, h);
   showRes("mk", h + (kh ? KH_NOTE : foot));
 }
 document.getElementById("frmMk").addEventListener("submit", e=>{ e.preventDefault(); renderMk((e.submitter && e.submitter.dataset.view) || "detail"); });
@@ -4220,6 +4234,24 @@ function strengthScore(P){
   if (A.tail && isBad(A.tail.key)) sc -= A.tailPct/25;
   A.ctrl.forEach(c=>{ if (!c.ok) sc -= pctOf(c.p)/25; });
   return {sc, A};
+}
+</script>
+
+<script>
+/* ================= PHẦN 13: LUẬN CHI TIẾT CHO MỌI TAB CÒN LẠI (họ tên, hôn phối, nick, mật khẩu, tài khoản chọn, chọn số) ================= */
+const nSect = html => (String(html).match(/<div class="sect"><h2>/g)||[]).length + 1;
+function profileBase(pf){ return pf.cc ? {P:pf.cc.P, lab:"căn cước"} : pf.bda ? {P:pf.bda.P, lab:"ngày sinh"} : pf.nameA ? {P:pf.nameA.P, lab:"họ tên"} : null; }
+/* Bản mệnh chi tiết: dùng cho nick, mật khẩu, tài khoản chọn, chọn số */
+function profileDeep(pf, kh, h){
+  const B = profileBase(pf); if (!B || !B.P || !B.P.length) return "";
+  const n = nSect(h||"");
+  if (kh) return sect(n+". Đặc điểm bản mệnh của quý khách", deepKHAspects(B.P));
+  return sect(n+". Bản mệnh chi tiết theo sách (theo "+B.lab+")", strengthHTML(B.P, {gender:pf.g})) + deepStarsSect((n+1)+". Ý nghĩa các sao trong bản mệnh", B.P, true);
+}
+/* Hôn phối: luận sâu sao hôn phối */
+function hpDeep(key){
+  const D = SDEEP[key]; if (!D) return "";
+  return `<p>${D.tq}</p><dl><dt>Tình cảm – hôn nhân</dt><dd>${D.tinh}${ul([D.tinh0,D.tinh1,D.tinh2])}</dd><dt>Tính cách khi chung sống</dt><dd>${D.nc}</dd><dt>Điểm thuận</dt><dd>${ul(D.uu,"ok")}</dd><dt>Điểm cần lưu ý</dt><dd>${ul(D.kh,"warn")}</dd><dt>Cách ứng xử với nhau</dt><dd>${D.gt}</dd><dt>Sức khỏe cần để ý</dt><dd>${D.sk}</dd></dl>` + (isBad(key) ? `<p><b>Hóa giải theo sách:</b> ${HG[key] ? HG[key].txt : ""} – dùng số hậu thiên chung của gia đình (số nhà, số điện thoại, mật khẩu) có tổ hợp này để bổ trợ.</p>` : "");
 }
 </script>
 
