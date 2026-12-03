@@ -747,7 +747,7 @@ function bookVerdict(P){
   const tail = K[i], g = K.filter(k=>STARS[k].type==="good").length, b = K.filter(k=>STARS[k].type==="bad").length;
   const tg = STARS[tail].type==="good", tb = STARS[tail].type==="bad";
   let lab;
-  if (b===0) lab = ["Tốt – toàn cát tinh / Phục Vị","g"];
+  if (b===0) lab = ["Trung bình – toàn cát tinh, thiếu cân bằng âm dương (sách: không phải toàn cát là hợp)","p"];
   else if (tg && g>=b) lab = ["Tốt – cát nhiều hơn hung, kết thúc bằng cát tinh","g"];
   else if (tg) lab = ["Trung bình – hung nhiều nhưng kết thúc bằng cát tinh","p"];
   else if (tb && g>b) lab = ["Trung bình – cát nhiều nhưng kết thúc bằng hung tinh","p"];
@@ -1823,7 +1823,7 @@ function renderTT(view){
     const je = jobElement(job);
     h += sect("4. Nghề nghiệp theo ngũ hành", je ? (()=>{ const r=relation(kua.hanh, je.el); return `<p>Nghề "${esc(job)}" thuộc hành <b>${je.el}</b>; cung mệnh ${kua.cung} hành <b>${kua.hanh}</b> → <span class="tag ${r[2]}">${r[0]}</span>: ${r[1]}.</p><p class="small">Sách: so ngũ hành của người với ngũ hành của nghề để biết nghề có thích hợp hay không.</p>`; })() : `<p>Chưa nhận diện được ngũ hành của nghề này.</p>`);
   }
-  if (typeof strengthHTML==="function" && (cc||bda)) h += sect("Cường độ năng lượng bản mệnh", strengthHTML(cc ? cc.P : bda.P, {}));
+  if (typeof strengthHTML==="function" && (cc||bda)) h += sect("Cường độ năng lượng bản mệnh", strengthHTML(cc ? cc.P : bda.P, {}) + balanceHTML(cc ? cc.P : bda.P));
   if (typeof deepStarsSect==="function"){ if (cc) h += deepStarsSect("Chân dung bản mệnh theo các sao trong căn cước", cc.P, false); else if (bda) h += deepStarsSect("Chân dung theo các sao trong ngày sinh", bda.P, false); }
   h += foot;
   showRes("tt", h);
@@ -2080,6 +2080,7 @@ function scoreNum(full, pf){
   if (R.zeroCount>1) sc -= 3*(R.zeroCount-1);
   SPECIAL.forEach(x=>{ if (x.bad){ const h=[...new Set(x.list.filter(t=>x.tail?s.endsWith(t):s.includes(t)))]; if (h.length>=x.need) sc -= 6; } });
   if (isBad(last)) sc -= 6;
+  if (typeof balanceScore==="function"){ const bs = balanceScore(P); sc += bs.sc; bs.B.kich.filter(x=>x.ok).slice(0,2).forEach(x=>why.push(`Hung được kích lợi: ${x.p.raw}→${x.nx.raw} (${nameOf(x.p.key)} + ${nameOf(x.nx.key)}).`)); }
   if (typeof strengthScore==="function"){ const ss = strengthScore(P); sc += 2*ss.sc; if (ss.A.cat>ss.A.hung) why.push(`Cường độ cát ${ss.A.cat}% > hung ${ss.A.hung}%; cặp kết quả ${ss.A.tailPct}%.`); }
   if (typeof deepPenalty==="function"){ const dp = deepPenalty(s, R); sc -= dp.p; if (!dp.D.gay.length && !R.zeroCount && !dp.D.tail) why.push("Không phạm Huyền cơ: không có số 0, không gãy kết cấu, đuôi không phá tài."); }
   return {sc, R, why:[...new Set(why)]};
@@ -2161,7 +2162,7 @@ async function runChon(view){
   if (val("chRef") && results.length) h += sect((listRaw.trim()?"5":"4")+". Đối chiếu: kết quả chính (số tham khảo) và kết quả phụ (app tối ưu)", refCompareHTML(val("chRef"), results[0].full, pf, false));
   if (results.length && typeof strengthHTML==="function"){
     const bp = results[0].R.pairs, bf = results[0].full;
-    h += sect(nSect(h)+". Phân tích chi tiết số tốt nhất "+bf.slice(0,4)+" "+bf.slice(4,7)+" "+bf.slice(7), strengthHTML(bp, {gender:pf.g}) + `<h3>Diễn giải từng cặp</h3>` + bp.map((p,i)=>pairDeepHTML(p,i,bp,bp.map(x=>x.key))).join(""));
+    h += sect(nSect(h)+". Phân tích chi tiết số tốt nhất "+bf.slice(0,4)+" "+bf.slice(4,7)+" "+bf.slice(7), strengthHTML(bp, {gender:pf.g}) + balanceHTML(bp) + `<h3>Diễn giải từng cặp</h3>` + bp.map((p,i)=>pairDeepHTML(p,i,bp,bp.map(x=>x.key))).join(""));
     h += deepStarsSect(nSect(h)+". Ý nghĩa các sao trong số tốt nhất", bp, true);
   }
   if (typeof profileDeep==="function") h += profileDeep(pf, false, h);
@@ -2506,7 +2507,7 @@ function renderHt(view){
   As.forEach((A,i)=>{ h += sect((++k)+". "+(As.length>1?"Cách tính: ":"")+HT_METHODS[A.N.method].short, htMethodHTML(A)); });
   if (As.length>1) h += sect((++k)+". So sánh các cách tính", htCompare(As));
   h += sect((++k)+". Đối chiếu bản mệnh & hóa giải", htCrossCheck(As, cc, bda, null));
-  if (typeof strengthHTML==="function"){ As.forEach(A=>{ h += sect((++k)+". Cường độ năng lượng – "+HT_METHODS[A.N.method].short, strengthHTML(A.P, {})); }); const Am = As[0]; h += deepStarsSect((++k)+". Ý nghĩa chi tiết các sao trong họ tên ("+HT_METHODS[Am.N.method].short+")", Am.P, false); }
+  if (typeof strengthHTML==="function"){ As.forEach(A=>{ h += sect((++k)+". Cường độ năng lượng – "+HT_METHODS[A.N.method].short, strengthHTML(A.P, {}) + balanceHTML(A.P)); }); const Am = As[0]; h += deepStarsSect((++k)+". Ý nghĩa chi tiết các sao trong họ tên ("+HT_METHODS[Am.N.method].short+")", Am.P, false); }
   h += `<p class="small">Sách (tr.209): dù dùng âm lịch hay dương lịch, họ tên, ngày sinh và căn cước thường cùng phản ánh những từ trường giống nhau; số hậu thiên (điện thoại, biển số…) dùng để bổ khuyết.</p>`;
   showRes("ht", h + foot);
 }
@@ -2872,7 +2873,7 @@ function khChon(pf, results, fromList){
     const why = uniqArr(r.why.map(kh)).slice(0,3); return `<tr><td style="white-space:nowrap"><b>${i+1}. ${pretty}</b><br><span class="small">${carrierOf(f)}</span></td><td><span class="tag ${vl[1]}">${vl[0].split(" – ")[0]}</span></td><td>${why.join(" ")||"Năng lượng tổng thể tốt, phù hợp mục đích."}</td></tr>`; }).join("");
   h += sect((pf.cc?"2":"1")+". "+(fromList?"3 số tốt nhất trong danh sách":"Các số đề xuất"), `<table><tr><th>Số</th><th>Mức hợp</th><th>Lý do</th></tr>${rows}</table>${fromList?"":`<p class="small">Cần kiểm tra số còn trống tại cửa hàng hoặc ứng dụng của nhà mạng.</p>`}`);
   if (val("chRef") && results.length) h += sect((pf.cc?"3":"2")+". So sánh số tham khảo và số app đề xuất", refCompareHTML(val("chRef"), results[0].full, pf, true));
-  if (results.length && typeof deepKHAspects==="function"){ h += sect(nSect(h)+". Mức mạnh – yếu của số đề xuất số 1", strengthKH(results[0].R.pairs)); h += sect(nSect(h)+". Đặc điểm của số đề xuất số 1", deepKHAspects(results[0].R.pairs)); }
+  if (results.length && typeof deepKHAspects==="function"){ h += sect(nSect(h)+". Mức mạnh – yếu của số đề xuất số 1", strengthKH(results[0].R.pairs) + balanceKH(results[0].R.pairs)); h += sect(nSect(h)+". Đặc điểm của số đề xuất số 1", deepKHAspects(results[0].R.pairs)); }
   showRes("chon", h + KH_NOTE);
 }
 
@@ -2899,6 +2900,7 @@ function phoneCriteria(full, pf){
     add("zero", !R.zeroCount, R.zeroCount ? `Có ${R.zeroCount} số 0 trong dãy – Huyền cơ: nên bỏ` : "Không có số 0 trong dãy");
     add("gay", !D.gay.length, D.gay.length ? "Hung tinh liền nhau: "+D.gay.map(x=>x.raw).join(", ") : "Không có hung tinh liền nhau");
     if (typeof strengthAnalyze==="function"){ const A = strengthAnalyze(P); add("cuongdo", A.cat>=A.hung && A.ctrl.every(c=>c.ok), `Cát ${A.cat}% – hung ${A.hung}%${A.ctrl.filter(c=>!c.ok).length?"; hung chưa được cát đủ mạnh cân lại: "+A.ctrl.filter(c=>!c.ok).map(c=>c.p.raw).join(", "):""}`); }
+    if (typeof balanceAnalyze==="function"){ const B = balanceAnalyze(P); add("amduong", B.lab[1]==="g", B.lab[0] + (B.kich.length ? " – kích lợi: "+B.kich.map(x=>x.p.raw+"→"+x.nx.raw).join(", ") : "")); }
     add("quy", !D.runs.some(r=>r.length>=4), D.runs.some(r=>r.length>=4) ? "Có tứ quý trở lên: "+D.runs.join(", ") : "Không dùng tứ quý");
   }
   return out;
@@ -2906,7 +2908,7 @@ function phoneCriteria(full, pf){
 function refCompareHTML(refRaw, bestFull, pf, kh){
   const A = phoneCriteria(refRaw, pf), B = phoneCriteria(bestFull, pf);
   const fmt = n => { const f = "0"+n; return f.slice(0,4)+" "+f.slice(4,7)+" "+f.slice(7); };
-  const LBL = {verdict:"Kết luận theo sách", tail:"Cặp cuối (kết quả)", hung:"Hung tinh trong số", kua:"Hợp nhóm tứ mệnh", end0:"Đuôi số", zero:"Số 0 (Huyền cơ)", gay:"Kết cấu (hung liền nhau)", quy:"Tứ quý – Phục Vị kéo dài", cuongdo:"Cường độ cát/hung (4 cấp)"};
+  const LBL = {verdict:"Kết luận theo sách", tail:"Cặp cuối (kết quả)", hung:"Hung tinh trong số", kua:"Hợp nhóm tứ mệnh", end0:"Đuôi số", zero:"Số 0 (Huyền cơ)", gay:"Kết cấu (hung liền nhau)", quy:"Tứ quý – Phục Vị kéo dài", cuongdo:"Cường độ cát/hung (4 cấp)", amduong:"Cát – hung phối hợp (kích lợi hung)"};
   const label = k => LBL[k] || (k.startsWith("need_") ? "Hóa giải bản mệnh" : "Mục đích: " + PURP[k.slice(2)].name.toLowerCase());
   const cell = r => r ? `<span class="${r.ok?"ok":"warn"}">${r.ok?"✓":"✗"}</span> ${kh ? (r.ok?"Đạt":"Chưa đạt") : r.txt}` : "–";
   const keys = [...new Set([...Object.keys(A.rows), ...Object.keys(B.rows)])];
@@ -3049,6 +3051,7 @@ function tkEval(s, cfg){
   SPECIAL_BAD.forEach(x=>{ const h = [...new Set(x.list.filter(tk=>x.tail ? flat.endsWith(tk) : segs.some(g=>g.includes(tk))))]; if (h.length >= x.need) sc -= 15; });
   if (pk.easy){ const d = new Set(flat).size; sc += Math.max(0, 6 - d)*3; for (let L=2; L<=3; L++){ const seen = {}; for (let i=0;i+L<=flat.length;i++){ const b = flat.substr(i,L); seen[b] = (seen[b]||0)+1; } sc += 2*Object.values(seen).filter(v=>v>1).length; } }
   if (pk.vip){ if (flat===flat.split("").reverse().join("")) sc += 10; if (/(\d)\1\1/.test(flat)) sc += 4; if (/(\d\d)\1/.test(flat)) sc += 4; }
+  if (typeof balanceScore==="function" && P.length>=3) sc += balanceScore(P).sc;
   return {sc, P, K, solved, unsolved, tail:K[t], hits};
 }
 function tkSearch(len, pre, cfg, n){
@@ -3437,7 +3440,7 @@ function renderNick(view){
   pb += `<p class="sub">Cách dùng</p>${ul(["Sách: mật khẩu chỉ nên dùng cho tối đa 2 tài khoản/thiết bị; nhập thường xuyên để kích hoạt.", `Theo ${MC_PKG.ungthien.name}: thời hạn ${MC_PKG.ungthien.life}, sau đó nên đổi.`, "Mật khẩu có tên và chữ số dễ bị đoán – bật xác thực 2 lớp (mã OTP/ứng dụng xác thực) cho tài khoản mạng xã hội, không chia sẻ mật khẩu."])}`;
   h += sect(N()+"Mật khẩu mạng xã hội", pb);
   h += `<p class="small">Sách: số và tên tốt không thay thế được năng lực và cách sống; cần kết hợp mệnh lý cá nhân. App tính theo nguyên tắc công khai trong sách.</p>`;
-  if (!kh && nicks.length && nicks[0].P && nicks[0].P.length && typeof strengthHTML==="function") h += sect(nSect(h)+". Cường độ năng lượng của nick gợi ý", strengthHTML(nicks[0].P));
+  if (!kh && nicks.length && nicks[0].P && nicks[0].P.length && typeof strengthHTML==="function") h += sect(nSect(h)+". Cường độ năng lượng của nick gợi ý", strengthHTML(nicks[0].P) + balanceHTML(nicks[0].P));
   if (typeof profileDeep==="function") h += profileDeep(pf, kh, h);
   showRes("nick", h + (kh ? KH_NOTE : foot));
 }
@@ -3741,12 +3744,13 @@ function deepDetailHTML(D, P, o){
 }
 
 /* Bảng 7 quy tắc đổi số (SĐT) */
+let P_RULES = null;
 function deepRulesHTML(D, opt, gender, TTX, JOB){
   const st = [];
   const f5bad = D.f5b.length || D.pvHung.length;
   st.push(D.gay.length ? ["b","Gãy tại "+D.gay.map(x=>x.raw).join(", ")] : ["g","Không gãy mắt xích"]);
   st.push(f5bad ? ["b","Kích vào hung: "+[...D.f5b.map(p=>p.raw+" (5 cạnh hung)"), ...D.pvHung.map(p=>p.raw+" (Phục Vị kéo dài hung)")].join(", ")] : ["g","Không kích nhầm vào hung"]);
-  st.push(D.allCat ? ["b","Toàn cát – thiếu cân bằng"] : !D.g ? ["b","Không có cát tinh"] : ["g",`${D.g} cát, ${D.b} hung`]);
+  { const B = typeof balanceAnalyze==="function" ? balanceAnalyze(P_RULES||[]) : null; st.push(D.allCat ? ["b","Toàn cát – thiếu cân bằng"] : !D.g ? ["b","Không có cát tinh"] : B && B.nham.length ? ["p",`${D.g} cát, ${D.b} hung – còn hung chưa được kích lợi`] : ["g",`${D.g} cát, ${D.b} hung – hung đều có cát đứng sau kích lợi`]); }
   if (JOB && JOB.items && JOB.items.length) st.push([JOB.items[0].lv[1], `${JOB.items[0].c.name}: ${JOB.items[0].lv[0]}`]);
   else st.push(["p", opt.job ? "Chưa nhận diện được nhóm nghề" : "Nhập nghề nghiệp để xét"]);
   if (TTX) st.push([TTX.label[1], TTX.label[0]+" (xem mục 9)"]);
@@ -3811,7 +3815,7 @@ function deepPhoneApply(s, R, opt, gender, TTX, JOB){
   const D = deepAnalyze(s, P, {phone:true, money:true, R});
   el.innerHTML = `<h2>10. Luận chuyên sâu theo tài liệu (Huyền cơ – quy tắc đổi số)</h2>` +
     deepDetailHTML(D, P, {phone:true, money:true}) +
-    `<h3>Đối chiếu 7 quy tắc đổi số</h3>` + deepRulesHTML(D, opt||{}, gender, TTX, JOB) +
+    `<h3>Đối chiếu 7 quy tắc đổi số</h3>` + ((P_RULES = P), deepRulesHTML(D, opt||{}, gender, TTX, JOB)) +
     deepGuideHTML(D.reasons.length>0);
   const v = document.getElementById("cVerdict");
   if (v) v.insertAdjacentHTML("beforeend", `<p><b>Huyền cơ (mục 10):</b> ${D.reasons.length ? `<span class="warn">phạm – ${esc(D.reasons.join("; "))}</span>` : `<span class="ok">không phạm điều cấm</span>`}.</p>`);
@@ -3822,13 +3826,13 @@ function deepPhoneApply(s, R, opt, gender, TTX, JOB){
 function deepGenericHTML(s, P, o){
   if (!P || !P.length) return "";
   const D = deepAnalyze(s, P, o);
-  return deepSect("Luận chuyên sâu theo tài liệu", deepDetailHTML(D, P, o) + (typeof strengthHTML==="function" ? strengthHTML(P) : "")) + (typeof deepStarsSect==="function" ? deepStarsSect("Ý nghĩa chi tiết các sao trong dãy", P, true) : "");
+  return deepSect("Luận chuyên sâu theo tài liệu", deepDetailHTML(D, P, o) + (typeof strengthHTML==="function" ? strengthHTML(P) : "") + (typeof balanceHTML==="function" ? balanceHTML(P) : "")) + (typeof deepStarsSect==="function" ? deepStarsSect("Ý nghĩa chi tiết các sao trong dãy", P, true) : "");
 }
 function deepGenericKH(html, s, P, o){
   if (!P || !P.length) return html;
   const D = deepAnalyze(s, P, o);
   html = deepInsertKH(html, "Lưu ý chuyên sâu", deepKHHTML(D, o));
-  if (typeof strengthKH==="function") html = deepInsertKH(html, "Mức mạnh – yếu của năng lượng", strengthKH(P));
+  if (typeof strengthKH==="function") html = deepInsertKH(html, "Mức mạnh – yếu của năng lượng", strengthKH(P) + (typeof balanceKH==="function" ? balanceKH(P) : ""));
   if (typeof deepKHStars==="function") html = deepInsertKH(html, "Đặc điểm theo năng lượng của dãy số", deepKHStars(P, 3));
   return html;
 }
@@ -3841,7 +3845,7 @@ function deepPenalty(s, R){
   p += 3*D.f5b.length + 2*D.pvHung.length;
   D.runs.forEach(r=>{ p += r.length>=4 ? 8 : 2; });
   if (D.pvMany) p += 3;
-  if (D.allCat) p += 4;
+  if (D.allCat) p += 6;
   return {p, D};
 }
 </script>
@@ -4154,10 +4158,11 @@ function richPhoneApply(s, R, opt, gender){
   if (cp) cp.innerHTML = `<h2>3. Diễn giải từng cặp số</h2><p class="small">Mỗi cặp được luận đủ các mặt: ý nghĩa riêng của cặp, cấp năng lượng, vị trí, chế ngự, tính cách, ưu – khuyết điểm, công việc, tài vận, tình cảm – hôn nhân (theo từng tình trạng), học hành, quý nhân, sức khỏe, số 0 / số 5 và tổ hợp với cặp trước – sau.</p>` + P.map((p,i)=>pairDeepHTML(p,i,P,K)).join("");
   const cv = document.getElementById("cVerdict");
   if (cv && typeof strengthHTML==="function") cv.insertAdjacentHTML("beforeend", strengthHTML(P, {gender}));
+  if (cv && typeof balanceHTML==="function") cv.insertAdjacentHTML("beforeend", balanceHTML(P));
   const cd = document.getElementById("cDetail");
   if (cd){ const tmp = deepStarsSect("8. Ý nghĩa chi tiết các sao có trong số", P, false); cd.innerHTML = tmp.replace(/^<div class="sect">/,"").replace(/<\/div>$/,""); }
   const khEl = document.getElementById("articleKH");
-  if (khEl && typeof deepInsertKH==="function" && typeof strengthKH==="function") khEl.innerHTML = deepInsertKH(khEl.innerHTML, "Mức mạnh – yếu của năng lượng", strengthKH(P));
+  if (khEl && typeof deepInsertKH==="function" && typeof strengthKH==="function") khEl.innerHTML = deepInsertKH(khEl.innerHTML, "Mức mạnh – yếu của năng lượng", strengthKH(P) + (typeof balanceKH==="function" ? balanceKH(P) : ""));
   if (khEl && typeof deepInsertKH==="function") khEl.innerHTML = deepInsertKH(khEl.innerHTML, "Phân tích chi tiết từng khía cạnh", deepKHAspects(P));
 }
 (function(){ // CSS bảng chi tiết cặp
@@ -4229,7 +4234,9 @@ function strengthKH(P){
 /* điểm chọn số theo cường độ */
 function strengthScore(P){
   const A = strengthAnalyze(P);
-  let sc = (A.cat - A.hung)/25;               // mỗi 25% chênh lệch = 1 điểm
+  const kichSet = new Set(P.map((p,i)=>isBad(p.key) && P[i+1] && isGood(P[i+1].key) && pctOf(P[i+1])>=pctOf(p) ? i : -1).filter(i=>i>=0));
+  const hungNet = P.reduce((s,p,i)=>s + (isBad(p.key) && !kichSet.has(i) ? pctOf(p) : 0), 0);
+  let sc = (Math.min(A.cat, 400) - hungNet)/25;  // hung được kích lợi không bị trừ; cát quá nhiều không cộng thêm
   if (A.tail && isGood(A.tail.key)) sc += A.tailPct/25;
   if (A.tail && isBad(A.tail.key)) sc -= A.tailPct/25;
   A.ctrl.forEach(c=>{ if (!c.ok) sc -= pctOf(c.p)/25; });
@@ -4252,6 +4259,76 @@ function profileDeep(pf, kh, h){
 function hpDeep(key){
   const D = SDEEP[key]; if (!D) return "";
   return `<p>${D.tq}</p><dl><dt>Tình cảm – hôn nhân</dt><dd>${D.tinh}${ul([D.tinh0,D.tinh1,D.tinh2])}</dd><dt>Tính cách khi chung sống</dt><dd>${D.nc}</dd><dt>Điểm thuận</dt><dd>${ul(D.uu,"ok")}</dd><dt>Điểm cần lưu ý</dt><dd>${ul(D.kh,"warn")}</dd><dt>Cách ứng xử với nhau</dt><dd>${D.gt}</dd><dt>Sức khỏe cần để ý</dt><dd>${D.sk}</dd></dl>` + (isBad(key) ? `<p><b>Hóa giải theo sách:</b> ${HG[key] ? HG[key].txt : ""} – dùng số hậu thiên chung của gia đình (số nhà, số điện thoại, mật khẩu) có tổ hợp này để bổ trợ.</p>` : "");
+}
+</script>
+
+<script>
+/* ================= PHẦN 14: PHỐI HỢP CÁT – HUNG (cân bằng âm dương, dùng hung để kích lợi) =================
+   Sách: không phải số toàn cát là hoàn hảo – "nhất âm nhất dương", cát hay hung quá mạnh đều phản phục;
+   số tốt phải hài hòa cát – hung: cát giữ tiền, hung tạo cơ hội thu nhập (Mật Cách Kỳ Linh);
+   hung đặt đúng vị trí (có cát đứng sau chế ngự) thì phát huy mặt lợi – Ngũ Quỷ kích tiền mạnh nhất, Tuyệt Mệnh thứ 2. */
+const KICH = {
+  TM:"Tuyệt Mệnh (đầu tư, dám làm) được dùng đúng chỗ: liều lĩnh có định hướng, đầu tư sinh lời – năng lượng kích tiền mạnh thứ 2.",
+  NQ:"Ngũ Quỷ (trí tuệ, ý tưởng) được dùng đúng chỗ: tài hoa, sáng tạo biến thành tiền và cơ hội – năng lượng kích tiền mạnh nhất.",
+  HH:"Họa Hại (tài ăn nói) được dùng đúng chỗ: lời nói thành nghề, thuyết phục mang lại thu nhập.",
+  LS:"Lục Sát (giao tế, tình cảm) được dùng đúng chỗ: quan hệ khéo léo, ngành phục vụ mang lại tài lộc, nhân duyên."
+};
+const QUAMANH = {
+  TY:"Thiên Y quá mạnh: dễ tổn thương tình cảm, huyết áp, máu, mắt, tai, mũi; có tiền mà không có phúc hưởng.",
+  DN:"Diên Niên quá mạnh: tính cách thất thường, khó kiểm soát cảm xúc, tim mạch, khớp, rụng tóc, mất ngủ.",
+  SK:"Sinh Khí quá mạnh: thiếu quyết đoán, thiếu động lực, lười, ỷ lại; dạ dày, ruột.",
+  PV:"Phục Vị quá nhiều: trì trệ, bảo thủ, bỏ lỡ cơ hội."
+};
+function balanceAnalyze(P){
+  const K = P.map(p=>p.key), n = P.length;
+  const g = K.filter(isGood).length, b = K.filter(isBad).length;
+  const kich = [], nham = [];
+  P.forEach((p,i)=>{
+    if (!isBad(p.key)) return;
+    const nx = P[i+1];
+    if (nx && isGood(nx.key)) kich.push({p, nx, c: C[p.key+">"+nx.key], ok: typeof pctOf==="function" ? pctOf(nx) >= pctOf(p) : true});
+    else nham.push({p, nx, r: hungResolved(K,i)});
+  });
+  const strongCat = P.filter(p=>isGood(p.key) && (typeof lvOf==="function" ? lvOf(p) : p.level)<=2).length;
+  let lab;
+  if (!b) lab = ["Toàn cát – thiếu cân bằng âm dương","p"];
+  else if (!g) lab = ["Toàn hung – cần thay số","b"];
+  else if (!nham.length && kich.every(x=>x.ok)) lab = ["Cát – hung phối hợp tốt: hung được kích lợi","g"];
+  else if (kich.length) lab = ["Phối hợp một phần: có hung được kích lợi, có hung đặt chưa đúng chỗ","p"];
+  else lab = ["Hung chưa được dùng đúng chỗ","b"];
+  return {g, b, kich, nham, strongCat, lab, K};
+}
+function balanceHTML(P){
+  if (!P || !P.length) return "";
+  const B = balanceAnalyze(P);
+  let h = `<h3>Phối hợp cát – hung <span class="tag ${B.lab[1]}">${B.lab[0]}</span></h3>
+  <p class="small">Sách: không phải số toàn cát là hợp – theo nguyên tắc "nhất âm nhất dương", số tốt là số cát và hung cân bằng, hài hòa; cát tinh giúp giữ tiền, hung tinh tạo cơ hội và nguồn thu nhập. Hung đặt đúng vị trí (có cát đứng sau chế ngự) thì phát huy mặt lợi, đặt sai thì "kích nhầm cái hung lên".</p>`;
+  const L = [];
+  if (!B.b){
+    L.push(["warn","Dãy toàn cát tinh / Phục Vị: sách nêu đây là quan niệm sai lầm – từ trường quá mạnh dễ vất vả, mệt mỏi, bệnh tật, biến động; như nuôi chim chỉ cho ăn một loại hạt. Tài lộc vào mà không có dòng chảy, \"nước tù trong thung lũng\"."]);
+    [...new Set(P.filter(p=>isGood(p.key)||p.key==="PV").map(p=>p.key))].forEach(k=>{ if (QUAMANH[k] && P.filter(p=>p.key===k).length>=2) L.push(["warn", QUAMANH[k]]); });
+  }
+  B.kich.forEach(x=>L.push([x.ok?"ok":"", `<b>${esc(x.p.raw)} → ${esc(x.nx.raw)}</b> (${nameOf(x.p.key)} + ${nameOf(x.nx.key)}): ${KICH[x.p.key]}${x.c?" Tổ hợp: "+x.c[0]:""}${x.ok?"":" Cát đứng sau yếu hơn hung nên lực kích lợi còn hạn chế."}`]));
+  B.nham.forEach(x=>L.push(["warn", `<b>${esc(x.p.raw)}</b> ${nameOf(x.p.key)}: ${!x.nx ? "nằm ở cuối dãy – hung ở cuối là cấm kỵ, không kích được lợi." : isBad(x.nx.key) ? `đứng trước hung tinh ${esc(x.nx.raw)} ${nameOf(x.nx.key)} – hung nối hung, kích nhầm mặt xấu.` : `đứng trước Phục Vị ${esc(x.nx.raw)} – mặt hung bị kéo dài.`}${x.r?" (có tổ hợp chế ngự ở chỗ khác trong dãy)":""}`]));
+  if (B.b && B.g && !B.nham.length) L.push(["ok","Mọi hung tinh đều có cát tinh đứng ngay sau: đúng tinh thần sách – cát và hung đi với nhau để kích cái lợi của hung."]);
+  return h + `<ul class="notes">${L.map(([c,t])=>`<li class="${c}">${t}</li>`).join("")}</ul>`;
+}
+function balanceKH(P){
+  const B = balanceAnalyze(P), L = [];
+  if (!B.b) L.push("Số toàn năng lượng tốt nhưng thiếu cân bằng – như dùng thuốc bổ quá liều, về lâu dài dễ mệt mỏi, trì trệ.");
+  else if (!B.nham.length) L.push("Năng lượng tốt và năng lượng mạnh mẽ trong số được phối hợp đúng: phần mạnh mẽ được phần tốt dẫn dắt, tạo thêm cơ hội và nguồn thu.");
+  else L.push("Một số năng lượng mạnh mẽ trong số chưa được dẫn dắt đúng chỗ, dễ bộc lộ mặt chưa tốt.");
+  B.kich.forEach(x=>{ const t={TM:"Có tố chất dám làm, đầu tư được định hướng tốt.",NQ:"Trí tuệ, ý tưởng được biến thành cơ hội và tiền bạc.",HH:"Tài ăn nói trở thành lợi thế kiếm tiền.",LS:"Khả năng giao tế mang lại nhân duyên và tài lộc."}[x.p.key]; if (t) L.push(t); });
+  return ul(uniqArr(L));
+}
+/* điểm cân bằng dùng khi chọn số / mật khẩu */
+function balanceScore(P){
+  const B = balanceAnalyze(P);
+  let sc = 0;
+  if (!B.b && P.length>=3) sc -= 10;
+  sc += 6*Math.min(2, B.kich.filter(x=>x.ok).length) + 2*Math.min(2, B.kich.filter(x=>!x.ok).length);
+  sc -= 6*B.nham.length;
+  return {sc, B};
 }
 </script>
 
