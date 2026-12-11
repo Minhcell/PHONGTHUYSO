@@ -3082,12 +3082,16 @@ let UNLOCKED = false, PENDING = null;
   }, true);
   const tryPw = () => {
     const v = $("pwIn").value;
-    show("mdlPw", false);
     if (pwMatch(v, getPwH()) || pwMatch(v, getAdminH())){
+      show("mdlPw", false);
       UNLOCKED = true;
       const P = PENDING; PENDING = null;
       if (P){ if (P.form.requestSubmit) P.form.requestSubmit(P.sub && P.sub.form===P.form ? P.sub : undefined); else P.form.dispatchEvent(new Event("submit",{cancelable:true})); }
-    } else { PENDING = null; msg("Không thể sử dụng", "Mật khẩu không đúng. Vui lòng liên hệ admin để được cấp quyền sử dụng."); }
+    } else {
+      // nhập sai: giữ nguyên ô nhập, báo lỗi và cho nhập lại
+      $("pwErr").textContent = v ? "Mật khẩu nhập sai. Vui lòng nhập lại." : "Vui lòng nhập mật khẩu.";
+      $("pwIn").value = ""; show("mdlPw", true); setTimeout(()=>$("pwIn").focus(),50);
+    }
   };
   $("pwOk").onclick = tryPw;
   $("pwIn").addEventListener("keydown", e=>{ if (e.key==="Enter"){ e.preventDefault(); tryPw(); } });
