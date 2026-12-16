@@ -22,6 +22,11 @@ jobs:
           mkdir -p electron/app
           cp app/index.html electron/app/index.html
           cp electron/build/icon.png electron/app/icon.png
+      - name: Chèn khóa kích hoạt (exe)
+        env:
+          PUB: ${{ secrets.UNLOCK_PUBKEY }}
+          PUB_DEFAULT: "BBEKRpBYPPtPeG9028ZstI0jEN2uyJQLXt3OY2z8OAfzcpvq0N63CyuYIjtTgKPDDOtgO9Az3hpNJgHwRZ112uA"
+        run: node tools/unlockpc/inject-electron.js electron PhongThuySo "Phong Thủy Số"
       - name: Cài và build EXE
         working-directory: electron
         env:
