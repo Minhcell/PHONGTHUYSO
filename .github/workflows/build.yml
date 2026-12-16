@@ -59,6 +59,11 @@ jobs:
           gradle-version: "8.9"
       - name: Đồng bộ index.html vào APK
         run: cp app/index.html android/app/src/main/assets/index.html
+      - name: Chèn khóa kích hoạt
+        env:
+          PUB: ${{ secrets.UNLOCK_PUBKEY }}
+          PUB_DEFAULT: ""
+        run: bash "$GITHUB_WORKSPACE/tools/unlock/inject.sh"
       - name: Build APK
         working-directory: android
         run: gradle assembleRelease --no-daemon
